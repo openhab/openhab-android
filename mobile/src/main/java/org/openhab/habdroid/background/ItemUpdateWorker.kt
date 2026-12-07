@@ -62,8 +62,10 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val serverId = inputData.getInt(INPUT_DATA_SERVER_ID, NO_SERVER_ID)
         val connection = when {
             serverId != NO_SERVER_ID -> connectionFactory.getConnectionForServer(serverId)
+
             inputData.getBoolean(INPUT_DATA_PRIMARY_SERVER, false) ->
                 connectionFactory.primaryFlow.first().conn?.connection
+
             else -> connectionFactory.activeFlow.first().conn?.connection
         }
         val showToast = inputData.getBoolean(INPUT_DATA_SHOW_TOAST, false)
