@@ -58,13 +58,14 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
 
         Log.d(TAG, "Trying to get connection")
-        val connectionFlow = if (inputData.getBoolean(INPUT_DATA_PRIMARY_SERVER, false)) {
-            applicationContext.getConnectionFactory().primaryFlow
-        } else {
-            applicationContext.getConnectionFactory().activeFlow
+        val connectionFactory = applicationContext.getConnectionFactory()
+        val serverId = inputData.getInt(INPUT_DATA_SERVER_ID, NO_SERVER_ID)
+        val connection = when {
+            serverId != NO_SERVER_ID -> connectionFactory.getConnectionForServer(serverId)
+            inputData.getBoolean(INPUT_DATA_PRIMARY_SERVER, false) ->
+                connectionFactory.primaryFlow.first().conn?.connection
+            else -> connectionFactory.activeFlow.first().conn?.connection
         }
-
-        val connection = connectionFlow.first().conn?.connection
         val showToast = inputData.getBoolean(INPUT_DATA_SHOW_TOAST, false)
         val taskerIntent = inputData.getString(INPUT_DATA_TASKER_INTENT)
 
@@ -295,6 +296,7 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
             .putBoolean(OUTPUT_DATA_AS_COMMAND, inputData.getBoolean(INPUT_DATA_AS_COMMAND, false))
             .putBoolean(OUTPUT_DATA_IS_IMPORTANT, inputData.getBoolean(INPUT_DATA_IS_IMPORTANT, false))
             .putBoolean(OUTPUT_DATA_PRIMARY_SERVER, inputData.getBoolean(INPUT_DATA_PRIMARY_SERVER, false))
+            .putInt(OUTPUT_DATA_SERVER_ID, inputData.getInt(INPUT_DATA_SERVER_ID, NO_SERVER_ID))
             .putLong(OUTPUT_DATA_TIMESTAMP, System.currentTimeMillis())
             .build()
 
@@ -335,6 +337,7 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
         private const val INPUT_DATA_AS_COMMAND = "command"
         private const val INPUT_DATA_IS_IMPORTANT = "is_important"
         private const val INPUT_DATA_PRIMARY_SERVER = "primary_server"
+        private const val INPUT_DATA_SERVER_ID = "server_id"
 
         const val OUTPUT_DATA_HAS_CONNECTION = "hasConnection"
         const val OUTPUT_DATA_HTTP_STATUS = "httpStatus"
@@ -347,6 +350,8 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
         const val OUTPUT_DATA_AS_COMMAND = "command"
         const val OUTPUT_DATA_IS_IMPORTANT = "is_important"
         const val OUTPUT_DATA_PRIMARY_SERVER = "primary_server"
+        const val OUTPUT_DATA_SERVER_ID = "server_id"
+        const val NO_SERVER_ID = -1
         const val OUTPUT_DATA_TIMESTAMP = "timestamp"
 
         fun buildData(
@@ -357,7 +362,8 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
             taskerIntent: String?,
             asCommand: Boolean,
             isImportant: Boolean,
-            primaryServer: Boolean
+            primaryServer: Boolean,
+            serverId: Int? = null
         ) = Data.Builder()
             .putString(INPUT_DATA_ITEM_NAME, itemName)
             .putString(INPUT_DATA_LABEL, label)
@@ -367,6 +373,7 @@ class ItemUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
             .putBoolean(INPUT_DATA_AS_COMMAND, asCommand)
             .putBoolean(INPUT_DATA_IS_IMPORTANT, isImportant)
             .putBoolean(INPUT_DATA_PRIMARY_SERVER, primaryServer)
+            .putInt(INPUT_DATA_SERVER_ID, serverId ?: NO_SERVER_ID)
             .build()
 
         fun getShortItemUpdateSuccessMessage(context: Context, value: String): String = when (value) {

@@ -41,6 +41,10 @@ object CloudMessagingHelper {
         }
     }
 
+    fun onServerConfigurationChanged(context: Context) {
+        FcmRegistrationWorker.scheduleRegistration(context)
+    }
+
     @Suppress("UNUSED_PARAMETER")
     fun onNotificationSelected(context: Context, intent: Intent) {}
 

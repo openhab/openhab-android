@@ -984,7 +984,8 @@ class MainActivity : AbstractBaseActivity() {
 
         if (!intent.getStringExtra(EXTRA_UI_COMMAND).isNullOrEmpty()) {
             val command = intent.getStringExtra(EXTRA_UI_COMMAND) ?: return
-            handleUiCommand(command, prefs.getPrimaryServerId())
+            // Notification UI commands carry the id of the server the notification came from
+            handleUiCommand(command, intent.getIntExtra(EXTRA_SERVER_ID, prefs.getPrimaryServerId()))
             val notificationId = IntentCompat.getParcelableExtra(
                 intent,
                 EXTRA_CLOUD_NOTIFICATION_ID,
@@ -1010,7 +1011,13 @@ class MainActivity : AbstractBaseActivity() {
             ACTION_NOTIFICATION_SELECTED -> {
                 CloudMessagingHelper.onNotificationSelected(this, intent)
                 val notificationId = intent.getStringExtra(EXTRA_PERSISTED_NOTIFICATION_ID).orEmpty()
-                executeActionIfPossible(PendingAction.OpenNotification(notificationId, true))
+                if (intent.hasExtra(EXTRA_SERVER_ID)) {
+                    // Notification of a known server: switch to it, so keep the action until that's done
+                    val serverId = intent.getIntExtra(EXTRA_SERVER_ID, prefs.getPrimaryServerId())
+                    executeOrStoreAction(PendingAction.OpenNotification(notificationId, serverId))
+                } else {
+                    executeActionIfPossible(PendingAction.OpenNotification(notificationId, null))
+                }
             }
 
             ACTION_HABPANEL_SELECTED, ACTION_MAIN_UI_SELECTED, ACTION_FRONTAIL_SELECTED -> {
@@ -1381,14 +1388,20 @@ class MainActivity : AbstractBaseActivity() {
             true
         }
 
-        action is PendingAction.OpenNotification && isStarted -> {
-            val conn = if (action.primary) {
-                getConnectionFactory().currentPrimary?.cloud
-            } else {
-                getConnectionFactory().currentActive?.cloud
+        action is PendingAction.OpenNotification && action.serverId != null && isStarted -> {
+            val usePrimary = action.serverId == prefs.getPrimaryServerId()
+            executeActionForServerIf(
+                action.serverId,
+                { getConnectionFactory().currentActive?.cloud?.connection != null }
+            ) {
+                openNotifications(action.notificationId, usePrimary)
             }
-            if (conn?.connection != null) {
-                openNotifications(action.notificationId, action.primary)
+        }
+
+        action is PendingAction.OpenNotification && isStarted -> {
+            // Origin of the notification is unknown, show the notifications of the primary server
+            if (getConnectionFactory().currentPrimary?.cloud?.connection != null) {
+                openNotifications(action.notificationId, true)
                 true
             } else {
                 false
@@ -1408,7 +1421,14 @@ class MainActivity : AbstractBaseActivity() {
         else -> null
     }
 
-    private fun executeActionForServer(serverId: Int, action: () -> Unit): Boolean = when {
+    // Wait for the connection to the server, e.g. after a Wi-Fi based server switch
+    private fun executeActionForServer(serverId: Int, action: () -> Unit): Boolean =
+        executeActionForServerIf(serverId, { serverId == connectionServerId }, action)
+
+    /**
+     * Switches to the server [serverId] if needed, and runs [action] once [isReady] returns true.
+     */
+    private fun executeActionForServerIf(serverId: Int, isReady: () -> Boolean, action: () -> Unit): Boolean = when {
         serverId !in prefs.getConfiguredServerIds() -> {
             showSnackbar(
                 SNACKBAR_TAG_SERVER_MISSING,
@@ -1425,8 +1445,7 @@ class MainActivity : AbstractBaseActivity() {
             false
         }
 
-        // Wait for the connection to the server, e.g. after a Wi-Fi based server switch
-        serverId != connectionServerId -> false
+        !isReady() -> false
 
         else -> {
             action()
@@ -1861,7 +1880,8 @@ class MainActivity : AbstractBaseActivity() {
 
         class LaunchVoiceRecognition : PendingAction()
 
-        class OpenNotification(val notificationId: String, val primary: Boolean) : PendingAction()
+        // serverId is null if it's unknown which server the notification belongs to
+        class OpenNotification(val notificationId: String, val serverId: Int?) : PendingAction()
     }
 
     companion object {
