@@ -29,6 +29,7 @@ import org.openhab.habdroid.model.DefaultSitemap
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.Widget
+import org.openhab.habdroid.model.sortedWithDefaultName
 import org.openhab.habdroid.util.buildSitemapSourceId
 import org.openhab.habdroid.util.getConnectionFactory
 import org.openhab.habdroid.util.onDestroy
@@ -79,7 +80,7 @@ class CarSession(
     fun handleLoadFailure(reason: Throwable?) {
         val screenManager = carContext.getCarService(ScreenManager::class.java)
         screenManager.popToRoot()
-        screenManager.push(createErrorScreen(null, reason, true))
+        screenManager.push(createErrorScreen(null, reason))
     }
 
     override fun onCreateScreen(intent: Intent) = LoadingScreen(carContext)
@@ -90,32 +91,34 @@ class CarSession(
         result.isSuccess -> {
             val (sitemaps, selectedSitemapName) = result.getOrThrow()
             val selectedSitemap = sitemaps.firstOrNull { it.name == selectedSitemapName }
-            if (selectedSitemap != null) {
-                createWidgetListScreen(
-                    selectedSitemap.homepageLink,
-                    selectedSitemap.name,
-                    selectedSitemap.label,
-                    0
-                )
-            } else {
-                createErrorScreen(carContext.getString(R.string.car_error_sitemap_not_found), null, false)
+                ?: sitemaps.singleOrNull()
+            when {
+                selectedSitemap != null -> createSitemapScreen(selectedSitemap, 0)
+
+                sitemaps.isEmpty() -> createErrorScreen(carContext.getString(R.string.car_error_no_sitemaps), null)
+
+                // Nothing (valid) configured and multiple sitemaps on the server: let the user choose
+                else -> SitemapListScreen(carContext, sitemaps.sortedWithDefaultName("")) { sitemap ->
+                    // The list screen occupies one level of the screen stack
+                    val screen = createSitemapScreen(sitemap, 1)
+                    screen.screenManager.push(screen)
+                }
             }
         }
 
-        else -> createErrorScreen(null, result.exceptionOrNull(), true)
+        else -> createErrorScreen(null, result.exceptionOrNull())
     }
 
-    private fun createErrorScreen(message: CharSequence?, reason: Throwable?, allowRetry: Boolean): ErrorScreen {
-        val actionLabel = carContext.getString(
-            if (allowRetry) R.string.car_error_retry_button else R.string.car_error_close_button
-        )
-        return ErrorScreen(carContext, message, reason, actionLabel) {
-            if (allowRetry) {
-                carContext.getConnectionFactory().restartNetworkCheck()
-            } else {
-                carContext.finishCarApp()
-            }
-        }
+    private fun createSitemapScreen(sitemap: Sitemap, nestingDepth: Int) =
+        createWidgetListScreen(sitemap.homepageLink, sitemap.name, sitemap.label, nestingDepth)
+
+    private fun createErrorScreen(message: CharSequence?, reason: Throwable?) = ErrorScreen(
+        carContext,
+        message,
+        reason,
+        carContext.getString(R.string.car_error_retry_button)
+    ) {
+        carContext.getConnectionFactory().restartNetworkCheck()
     }
 
     private fun createWidgetListScreen(url: String, id: String, title: String, nestingDepth: Int): WidgetGridScreen {

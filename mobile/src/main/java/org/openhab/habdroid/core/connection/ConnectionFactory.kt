@@ -190,13 +190,19 @@ class ConnectionFactory internal constructor(
         httpClient.dispatcher.maxRequestsPerHost = httpClient.dispatcher.maxRequests
 
         connectionHelper.changeCallback = {
-            if (subscriptionCount == 0) {
-                // We're running in background. Clear current state and postpone update for next
-                // listener registration.
-                updateState(true, active = null, primary = null)
-                needsUpdate = true
-            } else {
-                triggerConnectionUpdateIfNeeded()
+            when {
+                // The demo connection doesn't depend on the network. Clearing the state here would leave
+                // it cleared forever, as connection updates are skipped in demo mode.
+                activeConn?.local is DemoConnection -> {}
+
+                subscriptionCount == 0 -> {
+                    // We're running in background. Clear current state and postpone update for next
+                    // listener registration.
+                    updateState(true, active = null, primary = null)
+                    needsUpdate = true
+                }
+
+                else -> triggerConnectionUpdateIfNeeded()
             }
         }
 

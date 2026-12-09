@@ -692,7 +692,8 @@
     <string name="settings_android_auto">Android Auto</string>
     <string name="settings_car_sitemap">Sitemap in car</string>
     <string name="settings_car_sitemap_default">Same as default Sitemap</string>
-    <string name="car_error_sitemap_not_found">The selected Sitemap could not be found on the server. Please double-check the selection in the app settings.</string>
+    <string name="car_select_sitemap">Select Sitemap</string>
+    <string name="car_error_no_sitemaps">No Sitemaps found on the server</string>
     <string name="car_action_rollershutter_open">Open</string>
     <string name="car_action_rollershutter_close">Close</string>
     <string name="car_action_rollershutter_stop">Stop</string>
@@ -704,7 +705,6 @@
     <string name="car_error_no_network">Network connection unavailable</string>
     <string name="car_error_sitemap_load_failure">Sitemap could not be loaded</string>
     <string name="car_error_retry_button">Retry</string>
-    <string name="car_error_close_button">Close</string>
     <string name="car_error_debug_header">Failure reason:</string>
     <string name="car_section_header_other_items">Other items</string>
 
