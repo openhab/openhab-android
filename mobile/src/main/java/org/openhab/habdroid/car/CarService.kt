@@ -42,6 +42,7 @@ import org.openhab.habdroid.util.getConnectionFactory
 import org.openhab.habdroid.util.getPrefs
 import org.openhab.habdroid.util.getPrimaryServerId
 import org.openhab.habdroid.util.getSecretPrefs
+import org.openhab.habdroid.util.isDemoModeEnabled
 import org.openhab.habdroid.util.onDestroy
 
 class CarService :
@@ -61,6 +62,7 @@ class CarService :
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PrefKeys.PRIMARY_SERVER_ID ||
+            key == PrefKeys.DEMO_MODE ||
             key?.startsWith(PrefKeys.CAR_SITEMAP_NAME_PREFIX) == true ||
             key?.startsWith(PrefKeys.CAR_SITEMAP_LABEL_PREFIX) == true ||
             key?.startsWith(PrefKeys.DEFAULT_SITEMAP_NAME_PREFIX) == true ||
@@ -179,6 +181,11 @@ class CarService :
 
     private fun updateDefaultSitemap() {
         val prefs = getPrefs()
+        if (prefs.isDemoModeEnabled()) {
+            // Same sitemap the phone app shows in demo mode
+            sitemapFlow.value = DefaultSitemap("home", "Smart Home")
+            return
+        }
         val config = ServerConfiguration.load(prefs, getSecretPrefs(), prefs.getPrimaryServerId())
         sitemapFlow.value = config?.autoSitemap ?: config?.defaultSitemap
     }
