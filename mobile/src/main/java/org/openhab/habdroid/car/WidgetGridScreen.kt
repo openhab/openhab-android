@@ -232,7 +232,7 @@ class WidgetGridScreen(
         val usedScreenCount = nestingDepth + 2
         val potentialScreensNeeded = 2 // action or selection list, plus command confirmation
 
-        return usedScreenCount + potentialScreensNeeded <= maxScreenCount
+        return usedScreenCount + potentialScreensNeeded > maxScreenCount
     }
 
     override fun onGetTemplate(): Template {
