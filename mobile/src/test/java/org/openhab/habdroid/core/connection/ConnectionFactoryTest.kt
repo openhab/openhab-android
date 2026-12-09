@@ -336,6 +336,29 @@ class ConnectionFactoryTest {
         )
     }
 
+    @Test
+    @Retry
+    fun testDemoModeSurvivesNetworkChangeInBackground() {
+        whenever(mockPrefs.getBoolean(eq(PrefKeys.DEMO_MODE), any())) doReturn true
+        runBlocking {
+            withTimeout(5000) {
+                launch(Dispatchers.Main) {
+                    connectionFactory.updateConnections()
+                    // Network change while nobody is subscribed, i.e. the app is in background
+                    mockConnectionHelper.update(
+                        ConnectionManagerHelper.ConnectionType.Wifi(mockNetwork, mockNetworkCaps)
+                    )
+                    connectionFactory.activeFlow.first()
+                }
+            }
+        }
+        assertEquals(
+            "Demo mode should still provide a demo connection after a network change",
+            DemoConnection::class.java,
+            connectionFactory.currentActive?.conn?.connection?.javaClass
+        )
+    }
+
     private inner class MockConnectionHelper : ConnectionManagerHelper {
         override var changeCallback: ConnectionChangedCallback? = null
         private var currentTypes: List<ConnectionManagerHelper.ConnectionType> = emptyList()
