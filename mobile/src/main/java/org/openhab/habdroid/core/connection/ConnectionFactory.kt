@@ -246,9 +246,13 @@ class ConnectionFactory internal constructor(
         ) {
             updateHttpClientForClientCert(false)
         }
-        if (key != null && CLOUD_REGISTRATION_TRIGGERING_PREFIXES.any { prefix -> key.startsWith(prefix) }) {
-            // Remote config of any (not only the primary) server changed: refresh push registrations
-            CloudMessagingHelper.onServerConfigurationChanged(context)
+        val changedRemoteServerId = CLOUD_REGISTRATION_TRIGGERING_PREFIXES.firstNotNullOfOrNull { prefix ->
+            key?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.toIntOrNull()
+        }
+        if (changedRemoteServerId != null && changedRemoteServerId != prefs.getPrimaryServerId()) {
+            // Refresh the push registration of that server. The primary server is re-registered
+            // in onPrimaryConnectionUpdated() once its new cloud connection is ready.
+            CloudMessagingHelper.onServerConfigurationChanged(context, changedRemoteServerId)
         }
         if (key in UPDATE_TRIGGERING_KEYS ||
             UPDATE_TRIGGERING_PREFIXES.any { prefix -> key == PrefKeys.buildServerKey(serverId, prefix) }
@@ -285,7 +289,10 @@ class ConnectionFactory internal constructor(
                 loadServerConnections(primaryServer)
             }
 
-            updateState(!updateStateImmediately, null, null, null)
+            // updateStateImmediately is set if the active server changed: drop its cloud result as well,
+            // so it isn't mistaken for the one of the new active server
+            val activeCloud = if (updateStateImmediately) null else stateFlow.value.activeCloud
+            updateState(!updateStateImmediately, null, null, null, activeCloud)
         }
         triggerConnectionUpdateIfNeeded()
     }

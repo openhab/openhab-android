@@ -1390,17 +1390,16 @@ class MainActivity : AbstractBaseActivity() {
 
         action is PendingAction.OpenNotification && action.serverId != null && isStarted -> {
             val usePrimary = action.serverId == prefs.getPrimaryServerId()
-            executeActionForServerIf(
-                action.serverId,
-                { getConnectionFactory().currentActive?.cloud?.connection != null }
-            ) {
+            // Only wait for the cloud check to finish, not for a working cloud connection: if it fails,
+            // the notification list shows an error instead of the tap doing nothing.
+            executeActionForServerIf(action.serverId, { getConnectionFactory().currentActive?.cloud != null }) {
                 openNotifications(action.notificationId, usePrimary)
             }
         }
 
         action is PendingAction.OpenNotification && isStarted -> {
             // Origin of the notification is unknown, show the notifications of the primary server
-            if (getConnectionFactory().currentPrimary?.cloud?.connection != null) {
+            if (getConnectionFactory().currentPrimary?.cloud != null) {
                 openNotifications(action.notificationId, true)
                 true
             } else {

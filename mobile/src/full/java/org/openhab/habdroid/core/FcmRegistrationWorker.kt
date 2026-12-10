@@ -53,6 +53,7 @@ import org.openhab.habdroid.util.getConfiguredServerIds
 import org.openhab.habdroid.util.getConnectionFactory
 import org.openhab.habdroid.util.getPrefs
 import org.openhab.habdroid.util.getPrimaryServerId
+import org.openhab.habdroid.util.getRemoteUrl
 import org.openhab.habdroid.util.optStringOrNull
 import org.openhab.habdroid.util.parcelable
 import org.openhab.habdroid.util.putCloudUserId
@@ -89,37 +90,39 @@ class FcmRegistrationWorker(private val context: Context, params: WorkerParamete
             return Result.failure()
         }
 
-        val connectionFactory = context.getConnectionFactory()
         val prefs = context.getPrefs()
-        val primaryServerId = prefs.getPrimaryServerId()
-        val primaryConnection = connectionFactory.primaryFlow.first().cloud?.connection
-        if (primaryConnection == null) {
-            Log.d(TAG, "Got no connection for primary server")
+        val serverId = inputData.getInt(KEY_SERVER_ID, NO_SERVER_ID)
+        if (serverId == NO_SERVER_ID) {
+            // Work enqueued without a server, e.g. by an older app version: register all servers
+            scheduleRegistration(context)
+            return Result.success()
+        }
+        if (serverId !in prefs.getConfiguredServerIds()) {
+            Log.d(TAG, "Server $serverId has been removed, nothing to register")
+            return Result.success()
         }
 
-        // Register at the primary server first, as its result is shown as push notification status
-        val primaryResult = primaryConnection?.let { registerServer(primaryServerId, it) }
-        if (primaryResult != null) {
-            CloudMessagingHelper.registrationFailureReason = primaryResult.exceptionOrNull()
+        val isPrimary = serverId == prefs.getPrimaryServerId()
+        val connection = if (isPrimary) {
+            context.getConnectionFactory().primaryFlow.first().cloud?.connection
+        } else if (prefs.getRemoteUrl(serverId).isEmpty()) {
+            Log.d(TAG, "Server $serverId has no remote connection, nothing to register")
+            return Result.success()
+        } else {
+            context.getConnectionFactory().createCloudConnection(serverId)
+        }
+        if (connection == null) {
+            Log.d(TAG, "Got no cloud connection for server $serverId")
+            return retryOrFail()
+        }
+
+        val result = registerServer(serverId, connection)
+        if (isPrimary) {
+            // The registration at the primary server is shown as push notification status
+            CloudMessagingHelper.registrationFailureReason = result.exceptionOrNull()
             CloudMessagingHelper.registrationDone = true
         }
-
-        // Register at all other servers as well, so their notifications arrive and can be mapped to them
-        var otherServerFailed = false
-        prefs.getConfiguredServerIds()
-            .filter { id -> id != primaryServerId }
-            .forEach { id ->
-                val connection = connectionFactory.createCloudConnection(id) ?: return@forEach
-                if (registerServer(id, connection).isFailure) {
-                    otherServerFailed = true
-                }
-            }
-
-        return if (primaryConnection == null || primaryResult?.isFailure == true || otherServerFailed) {
-            retryOrFail()
-        } else {
-            Result.success()
-        }
+        return if (result.isSuccess) Result.success() else retryOrFail()
     }
 
     private suspend fun registerServer(serverId: Int, connection: CloudConnection): kotlin.Result<Unit> = try {
@@ -203,16 +206,26 @@ class FcmRegistrationWorker(private val context: Context, params: WorkerParamete
         private const val ACTION_REGISTER = "org.openhab.habdroid.action.REGISTER_GCM"
         private const val KEY_ACTION = "action"
         private const val KEY_NOTIFICATION_ID = "notificationId"
+        private const val KEY_SERVER_ID = "serverId"
+        private const val NO_SERVER_ID = -1
 
+        /**
+         * Registers at all configured servers. Each server is registered (and retried) by its own work.
+         */
         internal fun scheduleRegistration(context: Context) {
-            val data = Data.Builder()
-                .putString(KEY_ACTION, ACTION_REGISTER)
-                .build()
-
-            enqueueFcmWorker(context, data)
+            context.getPrefs().getConfiguredServerIds().forEach { id -> scheduleRegistration(context, id) }
         }
 
-        private fun enqueueFcmWorker(context: Context, data: Data) {
+        internal fun scheduleRegistration(context: Context, serverId: Int) {
+            val data = Data.Builder()
+                .putString(KEY_ACTION, ACTION_REGISTER)
+                .putInt(KEY_SERVER_ID, serverId)
+                .build()
+
+            enqueueFcmWorker(context, data, "$TAG-$serverId")
+        }
+
+        private fun enqueueFcmWorker(context: Context, data: Data, uniqueName: String = TAG) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
@@ -229,7 +242,7 @@ class FcmRegistrationWorker(private val context: Context, params: WorkerParamete
 
             WorkManager
                 .getInstance(context)
-                .enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, workRequest)
+                .enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, workRequest)
         }
     }
 }
