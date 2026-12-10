@@ -37,8 +37,12 @@ object CloudMessagingHelper {
     fun onPrimaryConnectionUpdated(context: Context, connection: CloudConnection?) {
         registrationDone = false
         if (connection != null) {
-            FcmRegistrationWorker.scheduleRegistration(context)
+            FcmRegistrationWorker.scheduleRegistration(context, context.getPrefs().getPrimaryServerId())
         }
+    }
+
+    fun onServerConfigurationChanged(context: Context, serverId: Int) {
+        FcmRegistrationWorker.scheduleRegistration(context, serverId)
     }
 
     @Suppress("UNUSED_PARAMETER")

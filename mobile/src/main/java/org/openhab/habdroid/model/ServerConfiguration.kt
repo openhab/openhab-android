@@ -105,6 +105,7 @@ data class ServerConfiguration(
             remove(PrefKeys.buildServerKey(id, PrefKeys.DEFAULT_SITEMAP_LABEL_PREFIX))
             remove(PrefKeys.buildServerKey(id, PrefKeys.WIFI_SSID_PREFIX))
             remove(PrefKeys.buildServerKey(id, PrefKeys.RESTRICT_TO_SSID_PREFIX))
+            remove(PrefKeys.buildServerKey(id, PrefKeys.CLOUD_USER_ID_PREFIX))
             putConfiguredServerIds(serverIdSet)
             if (prefs.getActiveServerId() == id) {
                 putActiveServerId(if (serverIdSet.isNotEmpty()) serverIdSet.first() else 0)

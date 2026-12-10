@@ -147,13 +147,22 @@ class NotificationHelper(private val context: Context) {
         active.count { n -> n.id != 0 && (n.groupKey?.endsWith("gcm") == true) }
 
     private suspend fun makeNotification(message: CloudMessage.CloudNotification): Notification {
-        val connection = context.getConnectionFactory().primaryFlow.first().conn?.connection
+        val connection = if (message.serverId != null) {
+            context.getConnectionFactory().getConnectionForServer(message.serverId)
+        } else {
+            context.getConnectionFactory().primaryFlow.first().conn?.connection
+        }
         val iconBitmap = getNotificationIcon(connection, message.icon)
 
         val contentIntent = if (message.onClickAction == null) {
-            makeNotificationClickIntent(message.id, message.id.notificationId)
+            makeNotificationClickIntent(message.id, message.id.notificationId, message.serverId)
         } else {
-            NotificationHandlingReceiver.createActionPendingIntent(context, message.id, message.onClickAction)
+            NotificationHandlingReceiver.createActionPendingIntent(
+                context,
+                message.id,
+                message.onClickAction,
+                message.serverId
+            )
         }
         val deleteIntent = NotificationHandlingReceiver.createDismissedPendingIntent(
             context,
@@ -195,7 +204,7 @@ class NotificationHelper(private val context: Context) {
         }
 
         message.actions?.forEach {
-            val pi = NotificationHandlingReceiver.createActionPendingIntent(context, message.id, it)
+            val pi = NotificationHandlingReceiver.createActionPendingIntent(context, message.id, it, message.serverId)
             val action = NotificationCompat.Action(null, it.label, pi)
             builder.addAction(action)
         }
@@ -248,7 +257,7 @@ class NotificationHelper(private val context: Context) {
             subNotificationCount,
             subNotificationCount
         )
-        val clickIntent = makeNotificationClickIntent(null, SUMMARY_NOTIFICATION_ID)
+        val clickIntent = makeNotificationClickIntent(null, SUMMARY_NOTIFICATION_ID, null)
         val publicVersion = makeNotificationBuilder(
             NotificationUpdateObserver.CHANNEL_ID_MESSAGE_DEFAULT,
             timestamp
@@ -269,11 +278,16 @@ class NotificationHelper(private val context: Context) {
             .build()
     }
 
-    private fun makeNotificationClickIntent(id: CloudNotificationId?, notificationId: Int): PendingIntent {
+    private fun makeNotificationClickIntent(
+        id: CloudNotificationId?,
+        notificationId: Int,
+        serverId: Int?
+    ): PendingIntent {
         val contentIntent = Intent(context, MainActivity::class.java).apply {
             action = MainActivity.ACTION_NOTIFICATION_SELECTED
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(MainActivity.EXTRA_PERSISTED_NOTIFICATION_ID, id?.persistedId)
+            serverId?.let { putExtra(MainActivity.EXTRA_SERVER_ID, it) }
         }
         return PendingIntent.getActivity(
             context,
