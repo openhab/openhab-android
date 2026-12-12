@@ -221,6 +221,11 @@ class MainActivity : AbstractBaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         CrashReportingHelper.d(TAG, "onNewIntent()")
+        // The launcher icon of the running app was tapped: show it as it was left, as when switching to it from
+        // the recent apps
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            return
+        }
         processIntent(intent)
     }
 
