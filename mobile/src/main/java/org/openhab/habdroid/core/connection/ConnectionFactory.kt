@@ -76,6 +76,7 @@ class ConnectionFactory internal constructor(
 
     private var primaryConn: ServerConnections? = null
     private var activeConn: ServerConnections? = null
+    private var activeConnServerId: Int? = null
 
     private var needsUpdate = false
     private var pendingChecks = mutableListOf<Job>()
@@ -87,7 +88,14 @@ class ConnectionFactory internal constructor(
 
     private data class ConnectionResultWithSource(val result: ConnectionResult, val connections: ServerConnections?)
 
-    data class CloudConnectionResult(val connection: CloudConnection?, val failureReason: Exception?)
+    /**
+     * @param serverId Server the result belongs to, null in demo mode
+     */
+    data class CloudConnectionResult(
+        val connection: CloudConnection?,
+        val failureReason: Exception?,
+        val serverId: Int? = null
+    )
 
     data class ConnectionInfo(
         val conn: ConnectionResult?,
@@ -274,6 +282,7 @@ class ConnectionFactory internal constructor(
             }
             val conn = DemoConnection(httpClient)
             activeConn = ServerConnections(conn, conn)
+            activeConnServerId = null
             primaryConn = activeConn
             val connResult = ConnectionResultWithSource(ConnectionResult(conn, null), activeConn)
             val cloudResult = CloudConnectionResult(null, null)
@@ -281,6 +290,7 @@ class ConnectionFactory internal constructor(
         } else {
             val activeServer = prefs.getActiveServerId()
             activeConn = loadServerConnections(activeServer)
+            activeConnServerId = activeServer
 
             val primaryServer = prefs.getPrimaryServerId()
             primaryConn = if (primaryServer == activeServer) {
@@ -289,10 +299,7 @@ class ConnectionFactory internal constructor(
                 loadServerConnections(primaryServer)
             }
 
-            // updateStateImmediately is set if the active server changed: drop its cloud result as well,
-            // so it isn't mistaken for the one of the new active server
-            val activeCloud = if (updateStateImmediately) null else stateFlow.value.activeCloud
-            updateState(!updateStateImmediately, null, null, null, activeCloud)
+            updateState(!updateStateImmediately, null, null, null)
         }
         triggerConnectionUpdateIfNeeded()
     }
@@ -423,6 +430,7 @@ class ConnectionFactory internal constructor(
         }
 
         val active = activeConn
+        val activeServerId = activeConnServerId
         val primary = primaryConn
 
         val updateActive = { result: ConnectionResultWithSource ->
@@ -469,11 +477,11 @@ class ConnectionFactory internal constructor(
                 val result = withContext(Dispatchers.IO) {
                     active?.remote?.toCloudConnection()
                 }
-                updateActiveCloud(CloudConnectionResult(result, null))
+                updateActiveCloud(CloudConnectionResult(result, null, activeServerId))
             } catch (_: CancellationException) {
                 // ignored
             } catch (e: Exception) {
-                updateActiveCloud(CloudConnectionResult(null, e))
+                updateActiveCloud(CloudConnectionResult(null, e, activeServerId))
             }
         }
 

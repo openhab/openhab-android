@@ -1390,9 +1390,13 @@ class MainActivity : AbstractBaseActivity() {
 
         action is PendingAction.OpenNotification && action.serverId != null && isStarted -> {
             val usePrimary = action.serverId == prefs.getPrimaryServerId()
-            // Only wait for the cloud check to finish, not for a working cloud connection: if it fails,
-            // the notification list shows an error instead of the tap doing nothing.
-            executeActionForServerIf(action.serverId, { getConnectionFactory().currentActive?.cloud != null }) {
+            // Only wait for the cloud check of that server to finish, not for a working cloud connection:
+            // if it fails, the notification list shows an error instead of the tap doing nothing.
+            val isCloudCheckDone = {
+                val cloud = getConnectionFactory().currentActive?.cloud
+                cloud != null && (cloud.serverId == null || cloud.serverId == action.serverId)
+            }
+            executeActionForServerIf(action.serverId, isCloudCheckDone) {
                 openNotifications(action.notificationId, usePrimary)
             }
         }
