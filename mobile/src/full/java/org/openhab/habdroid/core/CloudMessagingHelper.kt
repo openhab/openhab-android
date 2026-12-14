@@ -37,7 +37,9 @@ object CloudMessagingHelper {
     fun onPrimaryConnectionUpdated(context: Context, connection: CloudConnection?) {
         registrationDone = false
         if (connection != null) {
-            FcmRegistrationWorker.scheduleRegistration(context, context.getPrefs().getPrimaryServerId())
+            // Register all servers, not only the primary one: this also runs on app start, and the
+            // FCM token doesn't change on app updates, so it's the only trigger for existing installs.
+            FcmRegistrationWorker.scheduleRegistration(context)
         }
     }
 
