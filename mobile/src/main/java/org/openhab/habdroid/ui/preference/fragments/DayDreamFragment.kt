@@ -28,8 +28,7 @@ class DayDreamFragment : AbstractSettingsFragment() {
     private val itemPickerCallback = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val itemName = result.data?.getStringExtra("item") ?: return@registerForActivityResult
-        itemPref.setItem(itemName)
+        result.data?.getStringExtra(BasicItemPickerActivity.EXTRA_ITEM)?.let { itemPref.setItem(it) }
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {

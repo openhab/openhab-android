@@ -51,7 +51,7 @@ class BasicItemPickerActivity(
     override fun finish(item: Item, state: String?, mappedState: String?, tag: Any?) {
         val label = if (item.label.isNullOrEmpty()) item.name else item.label
         val resultIntent = Intent().apply {
-            putExtra("item", item.name)
+            putExtra(EXTRA_ITEM, item.name)
             putExtra("label", label)
             putExtra("state", state)
             putExtra("mappedState", mappedState)
@@ -72,7 +72,7 @@ class BasicItemPickerActivity(
     }
 
     companion object {
-        private const val EXTRA_ITEM = "item"
+        const val EXTRA_ITEM = "item"
         private const val EXTRA_SHOW_NO_COMMAND = "show_no_command"
         private const val EXTRA_HIDE_READ_ONLY = "hide_read_only"
         private const val EXTRA_SELECT_ITEM_ONLY = "select_item_only"
