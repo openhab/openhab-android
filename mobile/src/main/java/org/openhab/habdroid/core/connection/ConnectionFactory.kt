@@ -262,6 +262,11 @@ class ConnectionFactory internal constructor(
         }
     }
 
+    /**
+     * Creates a connection to the demo server, independent of the demo mode setting
+     */
+    fun createDemoConnection(): Connection = DemoConnection(httpClient)
+
     @VisibleForTesting
     fun updateConnections(updateStateImmediately: Boolean = false) {
         if (prefs.isDemoModeEnabled()) {

@@ -29,7 +29,6 @@ import org.openhab.habdroid.model.DefaultSitemap
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.Widget
-import org.openhab.habdroid.model.sortedWithDefaultName
 import org.openhab.habdroid.util.buildSitemapSourceId
 import org.openhab.habdroid.util.getConnectionFactory
 import org.openhab.habdroid.util.onDestroy
@@ -93,24 +92,22 @@ class CarSession(
             val selectedSitemap = sitemaps.firstOrNull { it.name == selectedSitemapName }
                 ?: sitemaps.singleOrNull()
             when {
-                selectedSitemap != null -> createSitemapScreen(selectedSitemap, 0)
+                selectedSitemap != null -> createWidgetListScreen(
+                    selectedSitemap.homepageLink,
+                    selectedSitemap.name,
+                    selectedSitemap.label,
+                    0
+                )
 
                 sitemaps.isEmpty() -> createErrorScreen(carContext.getString(R.string.car_error_no_sitemaps), null)
 
-                // Nothing (valid) configured and multiple sitemaps on the server: let the user choose
-                else -> SitemapListScreen(carContext, sitemaps.sortedWithDefaultName("")) { sitemap ->
-                    // The list screen occupies one level of the screen stack
-                    val screen = createSitemapScreen(sitemap, 1)
-                    screen.screenManager.push(screen)
-                }
+                // No sitemap picker here, as an additional screen would count against the step limit
+                else -> createErrorScreen(carContext.getString(R.string.car_error_sitemap_not_found), null)
             }
         }
 
         else -> createErrorScreen(null, result.exceptionOrNull())
     }
-
-    private fun createSitemapScreen(sitemap: Sitemap, nestingDepth: Int) =
-        createWidgetListScreen(sitemap.homepageLink, sitemap.name, sitemap.label, nestingDepth)
 
     private fun createErrorScreen(message: CharSequence?, reason: Throwable?) = ErrorScreen(
         carContext,
