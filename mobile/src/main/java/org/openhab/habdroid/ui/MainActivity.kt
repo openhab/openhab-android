@@ -633,7 +633,7 @@ class MainActivity : AbstractBaseActivity() {
             failureReason is NoUrlInformationException -> {
                 // Attempt resolving only if we're connected locally and
                 // no local connection is configured yet
-                if (failureReason.wouldHaveUsedLocalConnection() && hasLocal) {
+                if (failureReason.wouldHaveUsedLocalConnection() && !hasLocal) {
                     if (serviceResolveJob == null) {
                         val resolver = AsyncServiceResolver(
                             this,
