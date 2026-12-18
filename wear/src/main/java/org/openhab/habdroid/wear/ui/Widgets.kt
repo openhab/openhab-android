@@ -77,6 +77,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.openhab.habdroid.core.connection.Connection
+import org.openhab.habdroid.core.sitemap.WidgetCommandSender
 import org.openhab.habdroid.model.IconResource
 import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.LabeledValue
@@ -97,7 +98,7 @@ data class WidgetScope(
     val onOpenSetpoint: (widget: Widget) -> Unit,
     val onOpenButtons: (widget: Widget, buttons: List<ButtonInput>) -> Unit,
     val onOpenColor: (widget: Widget) -> Unit,
-    val onSendCommand: (item: Item?, command: String) -> Unit
+    val onSendCommand: WidgetCommandSender
 )
 
 /**
@@ -307,7 +308,9 @@ private fun WidgetRowScope.SwitchRow() {
     val isOn = widget.state?.asBoolean == true
     SwitchButton(
         checked = isOn,
-        onCheckedChange = { checked -> widgetScope.onSendCommand(widget.item, if (checked) "ON" else "OFF") },
+        onCheckedChange = { checked ->
+            widgetScope.onSendCommand(widget, if (checked) "ON" else "OFF", widget.item) {}
+        },
         modifier = modifier,
         transformation = transformation,
         icon = { WidgetIcon(widget.icon) },
@@ -324,7 +327,7 @@ private fun WidgetRowScope.ButtonRow() {
         ?: return TextRow()
     val isActive = widget.stateless == false && widget.item?.state?.asString == command
     Button(
-        onClick = { widgetScope.onSendCommand(widget.item, command) },
+        onClick = { widgetScope.onSendCommand(widget, command, widget.item) {} },
         modifier = modifier,
         colors = if (isActive) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
         transformation = transformation,
@@ -387,14 +390,24 @@ private fun WidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
         val label: String,
         val icon: IconResource?,
         val command: String,
-        val item: Item?
+        val item: Item?,
+        // Defines whether the command needs to be confirmed
+        val widget: Widget
     )
 
     val entries = buttons.mapNotNull { button ->
         val command = button.command ?: return@mapNotNull null
-        GridButton(button.row ?: 0, button.column ?: 0, button.label, button.icon, command, button.item ?: widget.item)
+        GridButton(
+            button.row ?: 0,
+            button.column ?: 0,
+            button.label,
+            button.icon,
+            command,
+            button.item ?: widget.item,
+            button
+        )
     } + widget.mappings.map { mapping ->
-        GridButton(mapping.row, mapping.column, mapping.label, mapping.icon, mapping.value, widget.item)
+        GridButton(mapping.row, mapping.column, mapping.label, mapping.icon, mapping.value, widget.item, widget)
     }
     val columns = entries.map { entry -> entry.column }
     val columnRange = (columns.minOrNull() ?: 0)..(columns.maxOrNull() ?: 0)
@@ -431,7 +444,7 @@ private fun WidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
                             Box(modifier = Modifier.weight(1f))
                         } else {
                             FilledTonalButton(
-                                onClick = { widgetScope.onSendCommand(entry.item, entry.command) },
+                                onClick = { widgetScope.onSendCommand(entry.widget, entry.command, entry.item) {} },
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(horizontal = 2.dp)
                             ) {
@@ -533,7 +546,8 @@ private fun WidgetRowScope.SliderRow(
         if (value != serverValue) {
             delay(300.milliseconds)
             val command = commandConverter(value)
-            command?.let { widgetScope.onSendCommand(widget.item, it) }
+            // Show the current state again if the user doesn't confirm the command
+            command?.let { widgetScope.onSendCommand(widget, it, widget.item) { value = serverValue } }
         }
     }
 

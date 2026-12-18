@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.openhab.habdroid.core.connection.Connection
+import org.openhab.habdroid.core.sitemap.CommandConfirmation
 import org.openhab.habdroid.core.sitemap.SitemapPageRepository
-import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.ServerProperties
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.Widget
@@ -101,7 +101,7 @@ class SitemapViewModel(application: Application) :
         repository.triggerUpdate(url, false)
     }
 
-    fun sendCommand(item: Item?, command: String) {
+    val commandConfirmation = CommandConfirmation { item, command ->
         Log.d(TAG, "Send command $command to ${item?.name}")
         val sitemap = (state.value as? State.Ready)?.sitemap
         connection?.httpClient?.sendItemCommand(item, command, buildSourceId(sitemap, visiblePage))
