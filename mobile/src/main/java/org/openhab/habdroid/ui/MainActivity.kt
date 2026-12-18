@@ -633,7 +633,7 @@ class MainActivity : AbstractBaseActivity() {
             failureReason is NoUrlInformationException -> {
                 // Attempt resolving only if we're connected locally and
                 // no local connection is configured yet
-                if (failureReason.wouldHaveUsedLocalConnection() && hasLocal) {
+                if (failureReason.wouldHaveUsedLocalConnection() && !hasLocal) {
                     if (serviceResolveJob == null) {
                         val resolver = AsyncServiceResolver(
                             this,
@@ -946,6 +946,15 @@ class MainActivity : AbstractBaseActivity() {
     private fun handleServiceResolveResult(info: ServiceInfo?) {
         if (info != null && prefs.getConfiguredServerIds().isEmpty()) {
             info.addToPrefs(this)
+        } else if (prefs.getConfiguredServerIds().isEmpty() &&
+            !prefs.getBoolean(PrefKeys.DEMO_MODE_AUTO_ENABLED, false)
+        ) {
+            // Enable demo mode only once, so it isn't enabled again after the user turned it off
+            Log.d(TAG, "Failed to discover openHAB server, enable demo mode")
+            prefs.edit {
+                putBoolean(PrefKeys.DEMO_MODE_AUTO_ENABLED, true)
+                putBoolean(PrefKeys.DEMO_MODE, true)
+            }
         } else {
             Log.d(TAG, "Failed to discover openHAB server")
             controller.indicateMissingConfiguration(resolveAttempted = true, wouldHaveUsedOfficialServer = false)
