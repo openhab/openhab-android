@@ -554,11 +554,25 @@ class WidgetAdapter(
          */
         protected fun confirmCommandIfNeeded(widget: Widget? = boundWidget, action: () -> Unit) {
             if (widget == null) return
+            val requestedForWidgetId = boundWidget?.id
             itemView.context.confirmWidgetCommandIfNeeded(
                 widget = widget,
-                onConfirmed = action,
+                onConfirmed = { runIfStillBound(requestedForWidgetId, action) },
                 onCanceled = { boundWidget?.let { bindImpl(it) } }
             )
+        }
+
+        /**
+         * Runs [action] only if the view holder still shows the widget with [widgetId]. While the confirmation sheet
+         * is shown, the view holder may have been rebound to a different widget, and [action] might send the
+         * command to the item of that widget.
+         */
+        private fun runIfStillBound(widgetId: String?, action: () -> Unit) {
+            if (boundWidget?.id == widgetId) {
+                action()
+            } else {
+                Log.d(TAG, "View holder was rebound while confirming, don't send command")
+            }
         }
 
         /**
@@ -579,13 +593,17 @@ class WidgetAdapter(
                     }
                     pressConfirmPending = true
                     releaseAfterConfirm = null
+                    val requestedForWidgetId = boundWidget?.id
                     itemView.context.confirmWidgetCommandIfNeeded(
                         widget,
                         onConfirmed = {
                             pressConfirmPending = false
-                            press()
-                            releaseAfterConfirm?.invoke()
+                            val release = releaseAfterConfirm
                             releaseAfterConfirm = null
+                            runIfStillBound(requestedForWidgetId) {
+                                press()
+                                release?.invoke()
+                            }
                         },
                         onCanceled = {
                             pressConfirmPending = false

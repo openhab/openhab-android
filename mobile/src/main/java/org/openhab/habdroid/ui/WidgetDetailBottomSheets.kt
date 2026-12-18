@@ -216,6 +216,7 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = BottomSheetColorPickerBinding.inflate(inflater, container, false)
         pickerHelper = ColorPickerHelper(binding.picker, binding.brightnessSlider)
+        pickerHelper.pendingCommand = savedInstanceState?.getString(STATE_PENDING_COMMAND)
         binding.title.text = widget.label
         return binding.root
     }
@@ -233,7 +234,8 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
         super.onDismiss(dialog)
         val command = pickerHelper.pendingCommand ?: return
         val activity = activity ?: return
-        if (activity.isChangingConfigurations) {
+        // On configuration changes the pending command is restored from the saved instance state
+        if (activity.isChangingConfigurations || activity.isFinishing) {
             return
         }
         val widget = widget
@@ -244,10 +246,19 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
         })
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_COMMAND, pickerHelper.pendingCommand)
+    }
+
     override fun onPause() {
         super.onPause()
         pickerHelper.detach()
         scope?.cancel()
         scope = null
+    }
+
+    companion object {
+        private const val STATE_PENDING_COMMAND = "pendingCommand"
     }
 }
