@@ -73,6 +73,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.openhab.habdroid.R
 import org.openhab.habdroid.core.connection.Connection
+import org.openhab.habdroid.core.sitemap.WidgetCommandSender
 import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.LabeledValue
 import org.openhab.habdroid.model.LinkedPage
@@ -95,7 +96,7 @@ fun TvWidgetList(
     initialFocusId: String?,
     onWidgetFocused: (String) -> Unit,
     onOpenPage: (LinkedPage) -> Unit,
-    onSendCommand: (item: Item?, command: String) -> Unit,
+    onSendCommand: WidgetCommandSender,
     modifier: Modifier = Modifier
 ) {
     val colorMapper = rememberTvColorMapper()
@@ -175,15 +176,19 @@ private class TvWidgetRowScope(
     val connection: Connection,
     val serverFlags: Int,
     val onOpenPage: (LinkedPage) -> Unit,
-    val onSendCommand: (item: Item?, command: String) -> Unit,
+    val onSendCommand: WidgetCommandSender,
     val colorMapper: (String?) -> Color?
 ) {
     val labelColor get() = colorMapper(widget.labelColor) ?: Color.Unspecified
     val valueColor get() = colorMapper(widget.valueColor) ?: Color.Unspecified
 
-    fun send(command: String?) {
+    /**
+     * Sends [command] to the item of the widget, after the user confirmed it if the widget requires it.
+     * [onCanceled] is invoked if the user doesn't confirm the command.
+     */
+    fun send(command: String?, onCanceled: () -> Unit = {}) {
         if (command != null) {
-            onSendCommand(widget.item, command)
+            onSendCommand(widget, command, widget.item, onCanceled)
         }
     }
 
@@ -336,9 +341,10 @@ private fun TvWidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
         val mapping = button.toButtonMapping() ?: return@mapNotNull null
         // Like on the phone, only stateful buttons show the state
         val stateful = button.stateless == false
-        Triple(button.row ?: 0, button.column ?: 0, TvGridButton(mapping, button.item ?: widget.item, stateful))
+        val gridButton = TvGridButton(mapping, button.item ?: widget.item, stateful, button)
+        Triple(button.row ?: 0, button.column ?: 0, gridButton)
     } + widget.mappings.map { mapping ->
-        Triple(mapping.row, mapping.column, TvGridButton(mapping, widget.item, true))
+        Triple(mapping.row, mapping.column, TvGridButton(mapping, widget.item, true, widget))
     }
 
     // Each row of the grid is a single focusable row
@@ -349,7 +355,9 @@ private fun TvWidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
                     TvOption(
                         label = button.mapping.label,
                         selected = button.stateful && button.item?.state?.asString == button.mapping.value,
-                        onClick = { button.item?.let { item -> onSendCommand(item, button.mapping.value) } }
+                        onClick = {
+                            button.item?.let { item -> onSendCommand(button.widget, button.mapping.value, item) {} }
+                        }
                     )
                 },
                 showLabel = index == 0
@@ -358,7 +366,10 @@ private fun TvWidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
     }
 }
 
-private data class TvGridButton(val mapping: LabeledValue, val item: Item?, val stateful: Boolean)
+/**
+ * @param widget Widget that defines whether the command of the button needs to be confirmed
+ */
+private data class TvGridButton(val mapping: LabeledValue, val item: Item?, val stateful: Boolean, val widget: Widget)
 
 private fun Widget.toButtonMapping(): LabeledValue? {
     val command = command ?: return null
@@ -563,7 +574,9 @@ private fun TvWidgetRowScope.ColorRow() {
             title = widget.label,
             initialColor = color,
             onColorChanged = { command -> send(command) },
-            onDismiss = { showDialog = false }
+            onDismiss = { showDialog = false },
+            // Commands need to be confirmed, so only send the last selected color when closing the dialog
+            sendOnDismiss = widget.commandConfirmMessage != null
         )
     }
 }
@@ -599,7 +612,8 @@ private fun TvWidgetRowScope.ValueRow(showTrack: Boolean) {
     LaunchedEffect(pendingValue) {
         val pending = pendingValue ?: return@LaunchedEffect
         delay(VALUE_SEND_DELAY_MS)
-        send(numberCommand(pending))
+        // Show the current state again if the user doesn't confirm the command
+        send(numberCommand(pending)) { pendingValue = null }
     }
 
     ListItem(
