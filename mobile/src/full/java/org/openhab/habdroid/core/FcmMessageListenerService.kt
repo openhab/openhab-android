@@ -22,6 +22,8 @@ import org.openhab.habdroid.model.CloudNotificationAction
 import org.openhab.habdroid.model.CloudNotificationId
 import org.openhab.habdroid.model.toCloudNotificationAction
 import org.openhab.habdroid.model.toOH2IconResource
+import org.openhab.habdroid.util.findServerIdForCloudUserId
+import org.openhab.habdroid.util.getPrefs
 import org.openhab.habdroid.util.map
 import org.openhab.habdroid.util.toJsonArrayOrNull
 
@@ -44,6 +46,10 @@ class FcmMessageListenerService : FirebaseMessagingService() {
         val data = message.data
         Log.d(TAG, "onMessageReceived with data $data")
 
+        // openHAB Cloud sends the id of the receiving cloud user, which identifies the server it came from
+        val serverId = data["userId"]?.let { getPrefs().findServerIdForCloudUserId(it) }
+        Log.d(TAG, "Message belongs to server $serverId")
+
         val cloudMessage: CloudMessage? = when (data["type"]) {
             "notification" -> {
                 val actions = data["actions"]
@@ -62,7 +68,8 @@ class FcmMessageListenerService : FirebaseMessagingService() {
                     tag = data["tag"],
                     actions = actions,
                     onClickAction = data["on-click"]?.let { CloudNotificationAction("", it) },
-                    mediaAttachmentUrl = data["media-attachment-url"]
+                    mediaAttachmentUrl = data["media-attachment-url"],
+                    serverId = serverId
                 )
             }
 

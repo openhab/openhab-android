@@ -157,7 +157,8 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
 
     fun enqueueNotificationAction(
         action: CloudNotificationAction.Action.ItemCommandAction,
-        primaryServer: Boolean = true
+        primaryServer: Boolean = true,
+        serverId: Int? = null
     ) {
         enqueueItemUpload(
             WORKER_TAG_PREFIX_NOTIFICATION + action.itemName,
@@ -168,7 +169,8 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
             showToast = true,
             asCommand = true,
             forceUpdate = true,
-            primaryServer = primaryServer
+            primaryServer = primaryServer,
+            serverId = serverId
         )
     }
 
@@ -310,7 +312,9 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
                         info.showToast,
                         info.taskerIntent,
                         info.asCommand,
-                        forceUpdate = true
+                        forceUpdate = true,
+                        primaryServer = info.primaryServer,
+                        serverId = info.serverId
                     )
                 }
 
@@ -479,6 +483,7 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
         asCommand: Boolean,
         forceUpdate: Boolean,
         primaryServer: Boolean = true,
+        serverId: Int? = null,
         secondaryTags: List<String>? = null
     ) {
         if (!forceUpdate && lastUpdateCachePrefs.getStringOrNull(itemName) == value.value) {
@@ -499,7 +504,8 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
             taskerIntent,
             asCommand,
             isImportant,
-            primaryServer
+            primaryServer,
+            serverId
         )
         val workRequest = OneTimeWorkRequest.Builder(ItemUpdateWorker::class.java)
             .setConstraints(constraints)
@@ -512,7 +518,7 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
             .addTag(WORKER_TAG_ITEM_UPLOADS)
             .addTag(
                 buildWorkerTagForServer(
-                    if (primaryServer) prefs.getPrimaryServerId() else prefs.getActiveServerId()
+                    serverId ?: if (primaryServer) prefs.getPrimaryServerId() else prefs.getActiveServerId()
                 )
             )
             .setInputData(inputData)
@@ -539,7 +545,8 @@ class BackgroundTasksManager(private val context: Application) : SharedPreferenc
         val showToast: Boolean,
         val taskerIntent: String?,
         val asCommand: Boolean,
-        val primaryServer: Boolean
+        val primaryServer: Boolean,
+        val serverId: Int?
     ) : Parcelable
 
     companion object {

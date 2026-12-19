@@ -48,11 +48,12 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
                     EXTRA_NOTIFICATION_ID,
                     CloudNotificationId::class.java
                 ) ?: return
-                Log.d(TAG, "Received action from $notificationId: $cna")
+                val serverId = intent.getIntExtra(EXTRA_SERVER_ID, -1).takeIf { it >= 0 }
+                Log.d(TAG, "Received action from $notificationId (server $serverId): $cna")
 
                 when (val action = cna.action) {
                     is CloudNotificationAction.Action.ItemCommandAction ->
-                        context.getBackgroundTasksManager().enqueueNotificationAction(action)
+                        context.getBackgroundTasksManager().enqueueNotificationAction(action, serverId = serverId)
 
                     is CloudNotificationAction.Action.NoAction -> {
                         // no-op
@@ -75,6 +76,7 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
 
         const val EXTRA_NOTIFICATION_ID = "notification_id"
         const val EXTRA_NOTIFICATION_ACTION = "notification_action"
+        const val EXTRA_SERVER_ID = "server_id"
 
         fun createDismissedPendingIntent(context: Context, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationHandlingReceiver::class.java).apply {
@@ -97,7 +99,8 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
         fun createActivityIntent(
             context: Context,
             notificationId: CloudNotificationId,
-            cna: CloudNotificationAction
+            cna: CloudNotificationAction,
+            serverId: Int? = null
         ): Intent? = when (val cnaAction = cna.action) {
             is CloudNotificationAction.Action.UiCommandAction -> {
                 Intent(context, MainActivity::class.java).apply {
@@ -106,6 +109,7 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
                         Intent.FLAG_ACTIVITY_NEW_TASK
                     putExtra(MainActivity.EXTRA_UI_COMMAND, cnaAction.command)
                     putExtra(MainActivity.EXTRA_CLOUD_NOTIFICATION_ID, notificationId)
+                    serverId?.let { putExtra(MainActivity.EXTRA_SERVER_ID, it) }
                 }
             }
 
@@ -130,9 +134,10 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
         fun createActionPendingIntent(
             context: Context,
             notificationId: CloudNotificationId,
-            cna: CloudNotificationAction
+            cna: CloudNotificationAction,
+            serverId: Int? = null
         ): PendingIntent {
-            val activityIntent = createActivityIntent(context, notificationId, cna)
+            val activityIntent = createActivityIntent(context, notificationId, cna, serverId)
             if (activityIntent != null) {
                 return PendingIntent.getActivity(
                     context,
@@ -145,6 +150,7 @@ class NotificationHandlingReceiver : BroadcastReceiver() {
                 action = ACTION_NOTIF_ACTION
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
                 putExtra(EXTRA_NOTIFICATION_ACTION, cna)
+                serverId?.let { putExtra(EXTRA_SERVER_ID, it) }
             }
             return PendingIntent.getBroadcast(
                 context,

@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +76,7 @@ class ConnectionFactory internal constructor(
 
     private var primaryConn: ServerConnections? = null
     private var activeConn: ServerConnections? = null
+    private var activeConnServerId: Int? = null
 
     private var needsUpdate = false
     private var pendingChecks = mutableListOf<Job>()
@@ -86,7 +88,14 @@ class ConnectionFactory internal constructor(
 
     private data class ConnectionResultWithSource(val result: ConnectionResult, val connections: ServerConnections?)
 
-    data class CloudConnectionResult(val connection: CloudConnection?, val failureReason: Exception?)
+    /**
+     * @param serverId Server the result belongs to, null in demo mode
+     */
+    data class CloudConnectionResult(
+        val connection: CloudConnection?,
+        val failureReason: Exception?,
+        val serverId: Int? = null
+    )
 
     data class ConnectionInfo(
         val conn: ConnectionResult?,
@@ -245,6 +254,14 @@ class ConnectionFactory internal constructor(
         ) {
             updateHttpClientForClientCert(false)
         }
+        val changedRemoteServerId = CLOUD_REGISTRATION_TRIGGERING_PREFIXES.firstNotNullOfOrNull { prefix ->
+            key?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.toIntOrNull()
+        }
+        if (changedRemoteServerId != null && changedRemoteServerId != prefs.getPrimaryServerId()) {
+            // Refresh the push registration of that server. The primary server is re-registered
+            // in onPrimaryConnectionUpdated() once its new cloud connection is ready.
+            CloudMessagingHelper.onServerConfigurationChanged(context, changedRemoteServerId)
+        }
         if (key in UPDATE_TRIGGERING_KEYS ||
             UPDATE_TRIGGERING_PREFIXES.any { prefix -> key == PrefKeys.buildServerKey(serverId, prefix) }
         ) {
@@ -265,6 +282,7 @@ class ConnectionFactory internal constructor(
             }
             val conn = DemoConnection(httpClient)
             activeConn = ServerConnections(conn, conn)
+            activeConnServerId = null
             primaryConn = activeConn
             val connResult = ConnectionResultWithSource(ConnectionResult(conn, null), activeConn)
             val cloudResult = CloudConnectionResult(null, null)
@@ -272,6 +290,7 @@ class ConnectionFactory internal constructor(
         } else {
             val activeServer = prefs.getActiveServerId()
             activeConn = loadServerConnections(activeServer)
+            activeConnServerId = activeServer
 
             val primaryServer = prefs.getPrimaryServerId()
             primaryConn = if (primaryServer == activeServer) {
@@ -283,6 +302,43 @@ class ConnectionFactory internal constructor(
             updateState(!updateStateImmediately, null, null, null)
         }
         triggerConnectionUpdateIfNeeded()
+    }
+
+    /**
+     * Returns a cloud connection for the given server, which doesn't need to be the active or primary one.
+     * Returns null if the server has no remote connection, the remote isn't an openHAB Cloud instance
+     * or it can't be reached.
+     * This causes network I/O if the server is neither active nor primary.
+     */
+    suspend fun createCloudConnection(serverId: Int): CloudConnection? {
+        if (prefs.isDemoModeEnabled()) {
+            return null
+        }
+        if (serverId == prefs.getActiveServerId()) {
+            currentActive?.cloud?.connection?.let { return it }
+        }
+        if (serverId == prefs.getPrimaryServerId()) {
+            currentPrimary?.cloud?.connection?.let { return it }
+        }
+        val remote = loadServerConnections(serverId)?.remote ?: return null
+        return try {
+            withContext(Dispatchers.IO) { remote.toCloudConnection() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(TAG, "Could not create cloud connection for server $serverId", e)
+            null
+        }
+    }
+
+    /**
+     * Returns a usable connection for the given server. For the active and primary server this is the
+     * regular (local or remote) connection, for any other server it's its cloud connection.
+     */
+    suspend fun getConnectionForServer(serverId: Int): Connection? = when (serverId) {
+        prefs.getPrimaryServerId() -> primaryFlow.first().conn?.connection
+        prefs.getActiveServerId() -> activeFlow.first().conn?.connection
+        else -> createCloudConnection(serverId)
     }
 
     private fun loadServerConnections(serverId: Int): ServerConnections? {
@@ -374,6 +430,7 @@ class ConnectionFactory internal constructor(
         }
 
         val active = activeConn
+        val activeServerId = activeConnServerId
         val primary = primaryConn
 
         val updateActive = { result: ConnectionResultWithSource ->
@@ -420,11 +477,11 @@ class ConnectionFactory internal constructor(
                 val result = withContext(Dispatchers.IO) {
                     active?.remote?.toCloudConnection()
                 }
-                updateActiveCloud(CloudConnectionResult(result, null))
+                updateActiveCloud(CloudConnectionResult(result, null, activeServerId))
             } catch (_: CancellationException) {
                 // ignored
             } catch (e: Exception) {
-                updateActiveCloud(CloudConnectionResult(null, e))
+                updateActiveCloud(CloudConnectionResult(null, e, activeServerId))
             }
         }
 
@@ -603,6 +660,11 @@ class ConnectionFactory internal constructor(
             PrefKeys.SSL_CLIENT_CERT_PREFIX,
             PrefKeys.WIFI_SSID_PREFIX,
             PrefKeys.RESTRICT_TO_SSID_PREFIX
+        )
+        private val CLOUD_REGISTRATION_TRIGGERING_PREFIXES = listOf(
+            PrefKeys.REMOTE_URL_PREFIX,
+            PrefKeys.REMOTE_USERNAME_PREFIX,
+            PrefKeys.REMOTE_PASSWORD_PREFIX
         )
         private val CLIENT_CERT_UPDATE_TRIGGERING_PREFIXES = listOf(PrefKeys.SSL_CLIENT_CERT_PREFIX)
     }

@@ -56,7 +56,9 @@ sealed class CloudMessage : Parcelable {
         val tag: String?,
         val actions: List<CloudNotificationAction>?,
         val onClickAction: CloudNotificationAction?,
-        val mediaAttachmentUrl: String?
+        val mediaAttachmentUrl: String?,
+        // Configured server this notification originates from, null if unknown
+        val serverId: Int? = null
     ) : CloudMessage() {
         /**
          * Item attachments show the current item state, so only the image saved when the notification arrived
