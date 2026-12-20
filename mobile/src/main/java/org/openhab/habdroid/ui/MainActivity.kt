@@ -851,6 +851,12 @@ class MainActivity : AbstractBaseActivity() {
     }
 
     fun retryServerPropertyQuery() {
+        if (connection == null) {
+            // The connection got lost after the retry was scheduled. The properties are queried again
+            // once a new connection is available, see onActiveConnectionChanged()
+            Log.d(TAG, "retryServerPropertyQuery(): no connection, skipping")
+            return
+        }
         controller.clearServerCommunicationFailure()
         queryServerProperties()
     }
@@ -858,10 +864,10 @@ class MainActivity : AbstractBaseActivity() {
     override fun doesLockModeRequirePrompt(mode: ScreenLockMode): Boolean = mode == ScreenLockMode.Enabled
 
     private fun queryServerProperties() {
+        val conn = connection ?: return
         propsRequestJob?.cancel()
         retryJob?.cancel(CancellationException("queryServerProperties() was called"))
         propsRequestJob = launch {
-            val conn = connection!!
             val result = withContext(Dispatchers.IO) {
                 ServerProperties.fetch(conn)
             }
