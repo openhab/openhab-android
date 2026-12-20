@@ -1841,11 +1841,15 @@ class WidgetAdapter(
             }
         }
 
+        private val autoHeight = WebViewAutoHeightController(binding.webview) {
+            boundWidget?.let { binding.webview.adjustForWidgetHeight(it, 0) }
+        }
         private var loadedUrl: String? = null
 
         override fun onRecycled() {
             super.onRecycled()
             loadedUrl = null
+            autoHeight.reset()
         }
 
         @SuppressLint("SetJavaScriptEnabled")
@@ -1854,14 +1858,18 @@ class WidgetAdapter(
                 connection.httpClient.buildUrl(it)
             }?.toString()
             binding.webview.apply {
-                adjustForWidgetHeight(widget, 0)
+                if (url != loadedUrl || !autoHeight.isActive) {
+                    adjustForWidgetHeight(widget, 0)
+                }
+                val reservePx = widget.height * resources.getDimensionPixelSize(R.dimen.row_height)
+                autoHeight.prepareFor(url, url?.let { WebViewAutoHeightPolicy.originOf(it) }, reservePx)
                 val action = WebViewLoadAction.decide(loadedUrl, url, this.url)
                 if (action == WebViewLoadAction.EMPTY_THEN_LOAD) {
                     loadUrl(ConnectionWebViewClient.EMPTY_PAGE)
                 }
 
                 if (url != null) {
-                    setUpForConnection(connection)
+                    setUpForConnection(connection, autoHeight::onPageFinished)
                     if (action == WebViewLoadAction.RELOAD) {
                         reload()
                     } else {
