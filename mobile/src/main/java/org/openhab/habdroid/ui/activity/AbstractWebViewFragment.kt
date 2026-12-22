@@ -88,6 +88,8 @@ abstract class AbstractWebViewFragment :
     private var binding: FragmentWebviewBinding? = null
     protected val webView get() = binding?.webview
     private var callback: ParentCallback? = null
+    private var holdingPage = false
+    private val showHeldPage = Runnable { showPage() }
     protected val mainActivity get() = context as MainActivity?
     val isStackRoot get() = arguments?.getBoolean(KEY_IS_STACK_ROOT) == true
     var title: String? = null
@@ -187,7 +189,11 @@ abstract class AbstractWebViewFragment :
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     Log.d(TAG, "progressCallback: progress = $newProgress")
-                    if (newProgress == 100) {
+                    if (newProgress == 100 && holdingPage) {
+                        // A page that never says it's ready is shown anyway
+                        removeCallbacks(showHeldPage)
+                        postDelayed(showHeldPage, HELD_PAGE_TIMEOUT_MS)
+                    } else if (newProgress == 100) {
                         updateViewVisibility(null, null)
                     } else {
                         updateViewVisibility(null, newProgress)
@@ -256,6 +262,7 @@ abstract class AbstractWebViewFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        webView?.removeCallbacks(showHeldPage)
         webView?.destroy()
         binding = null
     }
@@ -353,6 +360,23 @@ abstract class AbstractWebViewFragment :
      */
     protected open fun onPageStarted() {}
 
+    /**
+     * Whether a page stays hidden after loading until [showPage] is called, so its first paint isn't seen.
+     */
+    protected open fun holdsPageUntilShown() = false
+
+    /**
+     * Shows a page held back by [holdsPageUntilShown].
+     */
+    protected fun showPage() {
+        val webView = webView ?: return
+        webView.removeCallbacks(showHeldPage)
+        if (!holdingPage) return
+        holdingPage = false
+        webView.alpha = 1f
+        updateViewVisibility(null, null)
+    }
+
     private fun loadWebsite(urlToLoad: String = this.urlToLoad) {
         val conn = requireContext().getConnectionFactory().currentActive?.usableConnection
         if (conn == null) {
@@ -379,6 +403,11 @@ abstract class AbstractWebViewFragment :
         webView.webViewClient = object : ConnectionWebViewClient(conn) {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                if (holdsPageUntilShown()) {
+                    view.removeCallbacks(showHeldPage)
+                    holdingPage = true
+                    view.alpha = 0f
+                }
                 this@AbstractWebViewFragment.onPageStarted()
             }
 
@@ -521,6 +550,7 @@ abstract class AbstractWebViewFragment :
             .toTypedArray()
 
         private const val KEY_CURRENT_URL = "url"
+        private const val HELD_PAGE_TIMEOUT_MS = 2000L
         const val KEY_IS_STACK_ROOT = "is_stack_root"
         const val KEY_SUBPAGE = "subpage"
     }
