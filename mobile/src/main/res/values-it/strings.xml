@@ -639,7 +639,6 @@
     <string name="car_error_no_network">Connessione alla rete non disponibile</string>
     <string name="car_error_sitemap_load_failure">Sitemap non può essere caricata</string>
     <string name="car_error_retry_button">Riprova</string>
-    <string name="car_error_close_button">Chiuso</string>
     <string name="car_error_debug_header">Motivo errore:</string>
     <string name="car_section_header_other_items">Altri item</string>
     <!-- Tiles -->
