@@ -20,6 +20,7 @@ import android.nfc.NfcAdapter
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.drawable.toDrawable
@@ -74,6 +75,7 @@ class DrawerController(private val activity: MainActivity, private val onItemSel
     private val mainUiMenuEntries = mutableMapOf<Int, MenuEntry>()
     private val mainUiMenuToggles = mutableMapOf<Int, String>()
     private val expandedMainUiMenuEntries = mutableSetOf<String>()
+    private val openMainUiMenuEntries = mutableSetOf<String>()
 
     init {
         val navigationView = activity.binding.leftDrawer
@@ -271,7 +273,7 @@ class DrawerController(private val activity: MainActivity, private val onItemSel
                 drawerMenu.addSubMenu(groupId, nextItemId(), order++, section.title)
             }
 
-            fun addEntry(entry: MenuEntry) {
+            fun addEntry(entry: MenuEntry): MenuItem {
                 val item = target.add(groupId, nextItemId(), order++, entry.label)
                 mainUiMenuEntries[item.itemId] = entry
                 item.isCheckable = entry.active
@@ -279,10 +281,28 @@ class DrawerController(private val activity: MainActivity, private val onItemSel
                 item.icon = entry.icon
                     ?.let { icon -> menu.icons.get(icon, iconColor, iconSize) { updateMainUiMenu() } }
                     ?: GradientDrawable().apply { setSize(iconSize, iconSize) }
+                return item
             }
 
             section.items.forEach { entry ->
-                addEntry(entry)
+                val item = addEntry(entry)
+                if (entry.children.isEmpty() && entry.more.isEmpty()) {
+                    return@forEach
+                }
+                // Like Main UI's sidebar: a section is open while one of its pages is shown, or when opened by hand
+                val shown = entry.active || (entry.children + entry.more).any { child -> child.active }
+                val open = shown || entry.id in openMainUiMenuEntries
+                if (!shown) {
+                    item.actionView = sectionToggle(open, iconColor) {
+                        if (!openMainUiMenuEntries.remove(entry.id)) {
+                            openMainUiMenuEntries.add(entry.id)
+                        }
+                        activity.launch { updateMainUiMenu() }
+                    }
+                }
+                if (!open) {
+                    return@forEach
+                }
                 entry.children.forEach { child -> addEntry(child) }
                 if (entry.more.isNotEmpty()) {
                     val expanded = entry.id in expandedMainUiMenuEntries
@@ -296,6 +316,17 @@ class DrawerController(private val activity: MainActivity, private val onItemSel
             }
         }
         updateItemVisibility()
+    }
+
+    private fun sectionToggle(open: Boolean, color: Int, onClick: () -> Unit) = ImageView(activity).apply {
+        setImageResource(if (open) R.drawable.ic_menu_up_24dp else R.drawable.ic_menu_down_24dp)
+        imageTintList = ColorStateList.valueOf(color)
+        contentDescription = activity.getString(
+            if (open) R.string.main_ui_menu_close_section else R.string.main_ui_menu_open_section
+        )
+        val padding = activity.resources.getDimensionPixelSize(R.dimen.main_ui_icon_size) / 2
+        setPadding(padding, padding, padding, padding)
+        setOnClickListener { onClick() }
     }
 
     private fun onMainUiMenuItemSelected(item: MenuItem): Boolean {
