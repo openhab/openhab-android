@@ -40,8 +40,8 @@ android {
         applicationId "org.openhab.habdroid"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 609
-        versionName "3.22.9-beta"
+        versionCode 615
+        versionName "3.22.15-beta"
         multiDexEnabled true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", (System.getenv("SOURCE_DATE_EPOCH")?.toLong() ?: System.currentTimeMillis()) + "L"
@@ -131,6 +131,8 @@ repositories {
 dependencies {
     coreLibraryDesugaring libs.desugar.jdk.libs
 
+    implementation project(":core")
+
     implementation libs.kotlinx.coroutines.core
     implementation libs.kotlinx.coroutines.jdk9
     implementation libs.kotlinx.coroutines.android
@@ -192,6 +194,8 @@ dependencies {
     fossImplementation libs.osmdroid.android
     fullImplementation libs.firebase.messaging.ktx
     fullImplementation libs.firebase.crashlytics.ktx
+    fullImplementation libs.play.services.wearable
+    fullImplementation libs.kotlinx.coroutines.play.services
 
     fossImplementation libs.acra.mail
     fossImplementation libs.acra.notification

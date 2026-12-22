@@ -1,6 +1,6 @@
 openHAB - "智能化家居" - 开源家居自动化供应商与技术
 
-在 F-Droid 上的版本已删除 FCM ，因此无法从 openHAB Cloud 接收推送通知。 替代，在这些 builds 中进行定期轮询通知。
+在 F-Droid 上的版本已删除 FCM ，因此无法从 openHAB Cloud 接收推送通知。替代，在这些 builds 中进行定期轮询通知。
 尝试新功能并提供早期反馈！
 <a href="https://f-droid.org/packages/org.openhab.habdroid/">稳定版</a>可与测试版共存。
 
@@ -9,12 +9,12 @@ openHAB 是一款基于 Java 的开源家居自动化平台，整合多种智能
 
 <b>支持产品</b>
 
-超过 200 个支持品牌、设备、技术及通讯协议的附加组件。 例如 Z-Wave、Philips Hue、Amazon Echo、Chromecast 及 Sonos。 请在前往此网址探索所有可用的附加组件及支持的设备/功能：https://www.openhab.org/addons/
+超过 200 个支持品牌、设备、技术及通讯协议的附加组件。例如 Z-Wave、Philips Hue、Amazon Echo、Chromecast 及 Sonos。请在前往此网址探索所有可用的附加组件及支持的设备/功能：https://www.openhab.org/addons/
 此应用程序自带 Tasker 及本地化插件。
 
 <b>开源社区</b>
 
-openHAB 的开源鼎力支持了其充满活力的社区。 社区共有超过 13000 位注册用户，是您寻求帮助与灵感的好地方。 
+openHAB 的开源鼎力支持了其充满活力的社区。社区共有超过 13000 位注册用户，是您寻求帮助与灵感的好地方。 
 When you find an issue please report it in the forum or at https://github.com/openhab/openhab-android/issues.
 If you want to translate the app into your language join us at https://crowdin.com/project/openhab-android.
 

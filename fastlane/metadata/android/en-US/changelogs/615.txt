@@ -1,0 +1,5 @@
+## What's Changed
+* Fix android auto  by @mueller-ma in https://github.com/openhab/openhab-android/pull/4117
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.14-beta...3.22.15-beta

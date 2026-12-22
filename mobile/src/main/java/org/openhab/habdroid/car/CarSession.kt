@@ -22,19 +22,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.openhab.habdroid.R
+import org.openhab.habdroid.model.DefaultSitemap
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.Widget
 import org.openhab.habdroid.util.buildSitemapSourceId
 import org.openhab.habdroid.util.getConnectionFactory
-import org.openhab.habdroid.util.getDefaultCarSitemapName
-import org.openhab.habdroid.util.getPrefs
 import org.openhab.habdroid.util.onDestroy
 
 class CarSession(
     sitemapsFlow: Flow<Result<List<Sitemap>>?>,
+    defaultSitemapFlow: Flow<DefaultSitemap?>,
     private val onPageListChanged: () -> Unit,
     private val onSendWidgetCommand: (widget: Widget, command: String, sourceId: String) -> Unit
 ) : Session() {
@@ -45,10 +46,10 @@ class CarSession(
     init {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                sitemapsFlow.collect { sitemapsResult ->
-                    val selectedSitemap = carContext.getPrefs().getDefaultCarSitemapName()
+                val sitemapsAndDefaultSitemapFlow = combine(sitemapsFlow, defaultSitemapFlow) { s, d -> s to d }
+                sitemapsAndDefaultSitemapFlow.collect { (sitemapsResult, defaultSitemap) ->
                     val sitemapResult = sitemapsResult
-                        ?.map { SitemapLookupResult(it, selectedSitemap) }
+                        ?.map { SitemapLookupResult(it, defaultSitemap?.name) }
 
                     if (sitemapResult != latestSitemapResult) {
                         Log.d(TAG, "Got new sitemap result $sitemapResult")
@@ -78,7 +79,7 @@ class CarSession(
     fun handleLoadFailure(reason: Throwable?) {
         val screenManager = carContext.getCarService(ScreenManager::class.java)
         screenManager.popToRoot()
-        screenManager.push(createErrorScreen(null, reason, true))
+        screenManager.push(createErrorScreen(null, reason))
     }
 
     override fun onCreateScreen(intent: Intent) = LoadingScreen(carContext)
@@ -89,32 +90,32 @@ class CarSession(
         result.isSuccess -> {
             val (sitemaps, selectedSitemapName) = result.getOrThrow()
             val selectedSitemap = sitemaps.firstOrNull { it.name == selectedSitemapName }
-            if (selectedSitemap != null) {
-                createWidgetListScreen(
+                ?: sitemaps.singleOrNull()
+            when {
+                selectedSitemap != null -> createWidgetListScreen(
                     selectedSitemap.homepageLink,
                     selectedSitemap.name,
                     selectedSitemap.label,
                     0
                 )
-            } else {
-                createErrorScreen(carContext.getString(R.string.car_error_sitemap_not_found), null, false)
+
+                sitemaps.isEmpty() -> createErrorScreen(carContext.getString(R.string.car_error_no_sitemaps), null)
+
+                // No sitemap picker here, as an additional screen would count against the step limit
+                else -> createErrorScreen(carContext.getString(R.string.car_error_sitemap_not_found), null)
             }
         }
 
-        else -> createErrorScreen(null, result.exceptionOrNull(), true)
+        else -> createErrorScreen(null, result.exceptionOrNull())
     }
 
-    private fun createErrorScreen(message: CharSequence?, reason: Throwable?, allowRetry: Boolean): ErrorScreen {
-        val actionLabel = carContext.getString(
-            if (allowRetry) R.string.car_error_retry_button else R.string.car_error_close_button
-        )
-        return ErrorScreen(carContext, message, reason, actionLabel) {
-            if (allowRetry) {
-                carContext.getConnectionFactory().restartNetworkCheck()
-            } else {
-                carContext.finishCarApp()
-            }
-        }
+    private fun createErrorScreen(message: CharSequence?, reason: Throwable?) = ErrorScreen(
+        carContext,
+        message,
+        reason,
+        carContext.getString(R.string.car_error_retry_button)
+    ) {
+        carContext.getConnectionFactory().restartNetworkCheck()
     }
 
     private fun createWidgetListScreen(url: String, id: String, title: String, nestingDepth: Int): WidgetGridScreen {

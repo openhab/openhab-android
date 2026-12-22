@@ -42,13 +42,11 @@ import kotlinx.coroutines.launch
 import org.openhab.habdroid.R
 import org.openhab.habdroid.background.tiles.AbstractTileService
 import org.openhab.habdroid.background.tiles.getTileData
-import org.openhab.habdroid.car.CarService
 import org.openhab.habdroid.core.CloudMessagingHelper
 import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.ServerProperties
 import org.openhab.habdroid.ui.AbstractBaseActivity
 import org.openhab.habdroid.ui.LogActivity
-import org.openhab.habdroid.ui.WebViewManager
 import org.openhab.habdroid.ui.homescreenwidget.ItemUpdateWidget
 import org.openhab.habdroid.ui.preference.PreferencesActivity
 import org.openhab.habdroid.ui.preference.widgets.NotificationPollingPreference
@@ -133,7 +131,6 @@ class MainSettingsFragment : AbstractSettingsFragment() {
         val tilePref = getPreference(PrefKeys.SUBSCREEN_TILE)
         val deviceControlPref = getPreference(PrefKeys.SUBSCREEN_DEVICE_CONTROL)
         val crashReporting = getPreference(PrefKeys.CRASH_REPORTING)
-        val androidAuto = getPreference(PrefKeys.CAR_SITEMAP_INFO)
 
         updateRingtonePreferenceSummary(ringtonePref, prefs.getNotificationTone())
         updateVibrationPreferenceIcon(vibrationPref, prefs.getStringOrNull(PrefKeys.NOTIFICATION_VIBRATION))
@@ -283,11 +280,6 @@ class MainSettingsFragment : AbstractSettingsFragment() {
             true
         }
 
-        androidAuto.setOnPreferenceChangeListener { _, newValue ->
-            updateCarServiceEnabledState(newValue != null)
-            true
-        }
-
         tilePref.setOnPreferenceClickListener {
             parentActivity.openSubScreen(TileOverviewFragment())
             false
@@ -397,17 +389,6 @@ class MainSettingsFragment : AbstractSettingsFragment() {
                 else -> R.string.settings_screen_lock_off_summary
             }
         )
-    }
-
-    private fun updateCarServiceEnabledState(enabled: Boolean) {
-        val pm = requireContext().packageManager
-        val carServiceComponent = ComponentName(requireContext(), CarService::class.java)
-        val state = if (enabled) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        }
-        pm.setComponentEnabledSetting(carServiceComponent, state, PackageManager.DONT_KILL_APP)
     }
 
     private fun updateRingtonePreferenceSummary(pref: Preference, newValue: Uri?) {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Item tag type labels -->
+    <string name="item_tag_location_garage">Garáž</string>
+    <string name="item_tag_location_house">Dům</string>
+    <string name="item_tag_equipment_battery">Baterie</string>
+    <string name="item_tag_equipment_camera">Fotoaparát</string>
+    <string name="item_tag_equipment_fan">Ventilátor</string>
+    <string name="item_tag_equipment_lock">Zámek</string>
+</resources>

@@ -69,7 +69,7 @@ class ContentControllerTwoPane(activity: MainActivity) : ContentController(activ
         val currentLeftFragment = fm.findFragmentById(R.id.content_left)
         val currentRightFragment = fm.findFragmentById(R.id.content_right)
 
-        fm.commitNow(!fm.isStateSaved) {
+        fm.commitNow(allowStateLoss = fm.isStateSaved) {
             if (currentLeftFragment != null && currentLeftFragment !== leftFragment) {
                 remove(currentLeftFragment)
             }
@@ -78,7 +78,7 @@ class ContentControllerTwoPane(activity: MainActivity) : ContentController(activ
             }
         }
 
-        fm.commit(!fm.isStateSaved) {
+        fm.commit(allowStateLoss = fm.isStateSaved) {
             setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right)
             if (leftFragment != null) {
                 setCustomAnimations(determineEnterAnim(reason), determineExitAnim(reason))
