@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.car.app.Screen
 import androidx.car.app.ScreenManager
 import androidx.car.app.Session
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,8 +30,12 @@ import org.openhab.habdroid.model.DefaultSitemap
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.Widget
+import org.openhab.habdroid.util.PrefKeys
 import org.openhab.habdroid.util.buildSitemapSourceId
+import org.openhab.habdroid.util.getConfiguredServerIds
 import org.openhab.habdroid.util.getConnectionFactory
+import org.openhab.habdroid.util.getPrefs
+import org.openhab.habdroid.util.isDemoModeEnabled
 import org.openhab.habdroid.util.onDestroy
 
 class CarSession(
@@ -106,16 +111,31 @@ class CarSession(
             }
         }
 
+        isServerMissing() -> createErrorScreen(
+            carContext.getString(R.string.car_error_no_server),
+            null,
+            ErrorScreen.Button(carContext.getString(R.string.enable_demo_mode_button)) {
+                carContext.getPrefs().edit { putBoolean(PrefKeys.DEMO_MODE, true) }
+            }
+        )
+
         else -> createErrorScreen(null, result.exceptionOrNull())
     }
 
-    private fun createErrorScreen(message: CharSequence?, reason: Throwable?) = ErrorScreen(
-        carContext,
-        message,
-        reason,
-        carContext.getString(R.string.car_error_retry_button)
-    ) {
-        carContext.getConnectionFactory().restartNetworkCheck()
+    private fun isServerMissing(): Boolean {
+        val prefs = carContext.getPrefs()
+        return !prefs.isDemoModeEnabled() && prefs.getConfiguredServerIds().isEmpty()
+    }
+
+    private fun createErrorScreen(
+        message: CharSequence?,
+        reason: Throwable?,
+        secondaryButton: ErrorScreen.Button? = null
+    ): ErrorScreen {
+        val retryButton = ErrorScreen.Button(carContext.getString(R.string.car_error_retry_button)) {
+            carContext.getConnectionFactory().restartNetworkCheck()
+        }
+        return ErrorScreen(carContext, message, reason, listOfNotNull(retryButton, secondaryButton))
     }
 
     private fun createWidgetListScreen(url: String, id: String, title: String, nestingDepth: Int): WidgetGridScreen {
