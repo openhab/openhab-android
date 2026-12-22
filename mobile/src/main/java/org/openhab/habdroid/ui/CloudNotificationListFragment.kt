@@ -107,6 +107,12 @@ class CloudNotificationListFragment : Fragment() {
         binding.swipeContainer.isRefreshing = false
     }
 
+    fun reload() {
+        if (isResumed) {
+            loadNotifications(showSkeleton = !hasLoaded)
+        }
+    }
+
     private fun loadNotifications(showSkeleton: Boolean) {
         val activity = activity as AbstractBaseActivity? ?: return
         val connInfo = if (usePrimaryServer()) {
