@@ -226,6 +226,13 @@
             android:title="@string/view_log"
             app:singleLineTitle="false" />
         <SwitchPreferenceCompat
+            android:key="main_ui_bridge"
+            android:defaultValue="true"
+            android:title="@string/settings_main_ui_bridge"
+            android:summary="@string/settings_main_ui_bridge_summary"
+            android:widgetLayout="@layout/preference_material_switch"
+            app:singleLineTitle="false" />
+        <SwitchPreferenceCompat
             android:key="crash_reporting"
             android:defaultValue="true"
             android:title="@string/setting_crash_reporting_title"

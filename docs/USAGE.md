@@ -369,6 +369,9 @@ The app uses the WebView component of the Android system to render all UIs excep
 If something is rendered different than in the browser on your mobile device, you can try to update the default WebView implementation (https://play.google.com/store/apps/details?id=com.google.android.webview) or switch to a different implementation.
 To do so, enable [developer settings options](https://developer.android.com/studio/debug/dev-options) then go to the developer settings and select "WebView implementation".
 
+The app shows the title, the buttons and the menu of Main UI in its own app bar and side menu.
+If this doesn't work properly with your version of Main UI, open `Settings` and disable `Integrate Main UI into the app`.
+
 ### Chart loading is too slow
 
 Generating charts can be taxing to the server.
