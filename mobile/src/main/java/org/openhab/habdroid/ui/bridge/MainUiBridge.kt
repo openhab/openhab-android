@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.openhab.habdroid.ui.bridge.MainUiBridgeProtocol.Incoming
+import org.openhab.habdroid.util.PrefKeys
+import org.openhab.habdroid.util.getPrefs
 import org.openhab.habdroid.util.mapString
 
 /**
@@ -349,7 +351,13 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
 
         private var shim: String? = null
 
-        fun isSupported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+        /**
+         * @return true if the WebView supports the bridge and the user didn't turn it off.
+         */
+        fun isAvailable(context: Context) =
+            isSupported() && context.getPrefs().getBoolean(PrefKeys.MAIN_UI_BRIDGE, true)
+
+        private fun isSupported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
         private fun loadShim(context: Context): String = shim

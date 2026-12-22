@@ -517,6 +517,8 @@
     <string name="about_version">Version</string>
 
     <string name="settings_debug_messages_title">Show information for troubleshooting</string>
+    <string name="settings_main_ui_bridge">Integrate Main UI into the app</string>
+    <string name="settings_main_ui_bridge_summary">Show the title, buttons and menu of Main UI in the app bar and the side menu of the app</string>
     <string name="settings_troubleshooting_title">Troubleshooting</string>
     <string name="undo">Undo</string>
     <string name="try_again_button">Try again</string>

@@ -92,7 +92,9 @@ class MainUiWebViewFragment :
      */
     private var pendingCommand: String? = null
 
-    private val canRestoreRoutes get() = restorableNavState != null && MainUiBridge.isSupported()
+    private val canRestoreRoutes get() = restorableNavState != null && isBridgeAvailable
+
+    private val isBridgeAvailable get() = context?.let { MainUiBridge.isAvailable(it) } == true
 
     private val restorableNavState get() = navState?.takeIf {
         navStateServerId == context?.getPrefs()?.getActiveServerId()
@@ -161,7 +163,7 @@ class MainUiWebViewFragment :
     override fun urlForRestoredState(savedUrl: String) = if (canRestoreRoutes) urlToLoad else savedUrl
 
     override fun setUpJavascriptInterfaces(webView: WebView, url: HttpUrl, appInterface: OHAppInterface) {
-        val bridge = bridge ?: if (MainUiBridge.isSupported()) MainUiBridge(webView, this, this) else null
+        val bridge = bridge ?: if (isBridgeAvailable) MainUiBridge(webView, this, this) else null
         if (bridge?.install(MainUiBridgeProtocol.originOf(url)) != true) {
             super.setUpJavascriptInterfaces(webView, url, appInterface)
             return

@@ -1577,7 +1577,7 @@ class MainActivity : AbstractBaseActivity() {
             "popup", "popover", "sheet" -> when {
                 runMainUiCommand(command, serverId) -> {}
 
-                MainUiBridge.isSupported() -> executeOrStoreAction(
+                MainUiBridge.isAvailable(this) -> executeOrStoreAction(
                     PendingAction.OpenWebViewUi(WebViewUi.MAIN_UI, serverId, null, command)
                 )
 
