@@ -99,6 +99,7 @@ object PrefKeys {
 
     const val DAY_DREAM_ITEM = "daydream_item"
     const val DAY_DREAM_BRIGHT_SCREEN = "daydream_bright_screen"
+    const val DAY_DREAM_SHOW_CLOCK = "daydream_show_clock"
 
     /**
      * Application state flags
