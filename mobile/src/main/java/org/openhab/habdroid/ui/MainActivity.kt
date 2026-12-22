@@ -110,6 +110,7 @@ import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.ServerProperties
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.WebViewUi
+import org.openhab.habdroid.model.hasWebViewUiInstalled
 import org.openhab.habdroid.model.sortedWithDefaultName
 import org.openhab.habdroid.model.toTagData
 import org.openhab.habdroid.ui.activity.ContentController
@@ -117,6 +118,7 @@ import org.openhab.habdroid.ui.homescreenwidget.VoiceWidget
 import org.openhab.habdroid.ui.homescreenwidget.VoiceWidgetWithIcon
 import org.openhab.habdroid.ui.preference.PreferencesActivity
 import org.openhab.habdroid.ui.preference.widgets.toItemUpdatePrefValue
+import org.openhab.habdroid.ui.tv.TvMainActivity
 import org.openhab.habdroid.util.AsyncServiceResolver
 import org.openhab.habdroid.util.CrashReportingHelper
 import org.openhab.habdroid.util.HttpClient
@@ -148,6 +150,7 @@ import org.openhab.habdroid.util.getWifiManager
 import org.openhab.habdroid.util.hasPermissions
 import org.openhab.habdroid.util.isDebugModeEnabled
 import org.openhab.habdroid.util.isScreenTimerDisabled
+import org.openhab.habdroid.util.isTv
 import org.openhab.habdroid.util.openInAppStore
 import org.openhab.habdroid.util.orDefaultIfEmpty
 import org.openhab.habdroid.util.parcelable
@@ -170,6 +173,10 @@ class MainActivity : AbstractBaseActivity() {
     private var sitemapSelectionDialog: AlertDialog? = null
     var connection: Connection? = null
         private set
+    private var connectionServerId: Int? = null
+
+    // Content state to restore once a new connection to the same server is established
+    private var contentStateToRestore: ContentController.ContentState? = null
     private var lastActiveConnectionResult: ConnectionFactory.ConnectionResult? = null
     private var lastActiveCloudConnectionResult: ConnectionFactory.CloudConnectionResult? = null
     private var lastPrimaryCloudConnectionResult: ConnectionFactory.CloudConnectionResult? = null
@@ -225,6 +232,13 @@ class MainActivity : AbstractBaseActivity() {
 
         super.onCreate(savedInstanceState)
 
+        if (isTv()) {
+            // Some TV launchers, e.g. on Fire TV, use the regular launcher intent
+            startActivity(Intent(this, TvMainActivity::class.java))
+            finish()
+            return
+        }
+
         val controllerClassName = resources.getString(R.string.controller_class)
         try {
             val controllerClass = Class.forName(controllerClassName)
@@ -260,6 +274,7 @@ class MainActivity : AbstractBaseActivity() {
                 val c = getConnectionFactory().currentActive?.conn?.connection
                 if (c != null && c.hashCode() == lastConnectionHash) {
                     connection = c
+                    connectionServerId = prefs.getActiveServerId()
                 }
             }
 
@@ -428,7 +443,7 @@ class MainActivity : AbstractBaseActivity() {
         CrashReportingHelper.d(TAG, "onResume()")
         super.onResume()
 
-        onBackPressedCallback.isEnabled = true
+        updateBackPressedCallbackState()
 
         val nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         if (nfcAdapter != null) {
@@ -560,20 +575,13 @@ class MainActivity : AbstractBaseActivity() {
                 controller.canGoBack() -> controller.goBack()
 
                 isFullscreenEnabled -> when {
-                    lastSnackbar?.isShown != true -> showSnackbar(
-                        SNACKBAR_TAG_PRESS_AGAIN_EXIT,
-                        R.string.press_back_to_exit
-                    )
-
-                    lastSnackbar?.view?.tag?.toString() == SNACKBAR_TAG_PRESS_AGAIN_EXIT -> {
+                    lastSnackbar?.isShown == true &&
+                        lastSnackbar?.view?.tag?.toString() == SNACKBAR_TAG_PRESS_AGAIN_EXIT -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
                     }
 
-                    else -> showSnackbar(
-                        SNACKBAR_TAG_PRESS_AGAIN_EXIT,
-                        R.string.press_back_to_exit
-                    )
+                    else -> showPressBackAgainToExitSnackbar()
                 }
 
                 else -> {
@@ -600,7 +608,15 @@ class MainActivity : AbstractBaseActivity() {
 
         retryJob?.cancel(CancellationException("onAvailableConnectionChanged() was called"))
 
+        val prevServerId = connectionServerId
+        // Only take the content state if the previous connection loaded the server properties. Otherwise the
+        // content was already reset by a previous connection change and would replace the state to restore.
+        if (prevServerId != null && connection !is DemoConnection && serverProperties != null) {
+            controller.getContentState(prevServerId)?.let { state -> contentStateToRestore = state }
+        }
+
         connection = newConnection
+        connectionServerId = if (newConnection != null) prefs.getActiveServerId() else null
         hideSnackbar(SNACKBAR_TAG_CONNECTION_ESTABLISHED)
         hideSnackbar(SNACKBAR_TAG_SSE_ERROR)
         hideSnackbar(SNACKBAR_TAG_DEMO_MODE_ACTIVE)
@@ -623,7 +639,7 @@ class MainActivity : AbstractBaseActivity() {
             failureReason is NoUrlInformationException -> {
                 // Attempt resolving only if we're connected locally and
                 // no local connection is configured yet
-                if (failureReason.wouldHaveUsedLocalConnection() && hasLocal) {
+                if (failureReason.wouldHaveUsedLocalConnection() && !hasLocal) {
                     if (serviceResolveJob == null) {
                         val resolver = AsyncServiceResolver(
                             this,
@@ -773,12 +789,19 @@ class MainActivity : AbstractBaseActivity() {
         prefs.edit {
             putActiveServerId(serverForCurrentWifi.id)
         }
+        val startPageAction = startPageAction(serverForCurrentWifi.id)
+        if (startPageAction != null) {
+            pendingAction = startPageAction
+        }
         showSnackbar(
             SNACKBAR_TAG_SWITCHED_SERVER,
             getString(R.string.settings_multi_server_wifi_ssid_switched, serverForCurrentWifi.name),
             Snackbar.LENGTH_LONG,
             R.string.undo
         ) {
+            if (pendingAction == null || pendingAction === startPageAction) {
+                pendingAction = startPageAction(prevActiveServer)
+            }
             prefs.edit {
                 putActiveServerId(prevActiveServer)
             }
@@ -854,7 +877,12 @@ class MainActivity : AbstractBaseActivity() {
                     updateDrawerServerEntries()
                     val fallbackUi = listOf(WebViewUi.MAIN_UI, WebViewUi.HABPANEL)
                         .firstOrNull { ui -> result.props.hasWebViewUiInstalled(ui) }
+                    val contentRestored = restoreContentState()
                     when {
+                        contentRestored -> {
+                            updateSitemapDrawerEntries()
+                        }
+
                         result.props.sitemaps.isNotEmpty() -> {
                             chooseSitemap()
                             updateSitemapDrawerEntries()
@@ -903,6 +931,22 @@ class MainActivity : AbstractBaseActivity() {
         } else {
             showSitemapSelectionDialog()
         }
+    }
+
+    /**
+     * Shows the content that was shown before the connection changed, e.g. from local to remote.
+     *
+     * @return true if the content has been restored
+     */
+    private fun restoreContentState(): Boolean {
+        val state = contentStateToRestore ?: return false
+        contentStateToRestore = null
+        val props = serverProperties
+        if (state.serverId != prefs.getActiveServerId() || connection is DemoConnection || props == null) {
+            return false
+        }
+        Log.d(TAG, "Restoring content state $state")
+        return controller.restoreContentState(state, props)
     }
 
     private fun handleServiceResolveResult(info: ServiceInfo?) {
@@ -977,11 +1021,7 @@ class MainActivity : AbstractBaseActivity() {
 
             ACTION_HABPANEL_SELECTED, ACTION_MAIN_UI_SELECTED, ACTION_FRONTAIL_SELECTED -> {
                 val serverId = intent.getIntExtra(EXTRA_SERVER_ID, prefs.getActiveServerId())
-                val ui = when (intent.action) {
-                    ACTION_HABPANEL_SELECTED -> WebViewUi.HABPANEL
-                    ACTION_FRONTAIL_SELECTED -> WebViewUi.FRONTAIL
-                    else -> WebViewUi.MAIN_UI
-                }
+                val ui = webViewUiForAction(intent.action) ?: WebViewUi.MAIN_UI
                 val subpage = intent.getStringExtra(EXTRA_SUBPAGE)
                 executeOrStoreAction(PendingAction.OpenWebViewUi(ui, serverId, subpage))
             }
@@ -1013,6 +1053,7 @@ class MainActivity : AbstractBaseActivity() {
             addDrawerListener(
                 object : DrawerLayout.SimpleDrawerListener() {
                     override fun onDrawerOpened(drawerView: View) {
+                        updateBackPressedCallbackState()
                         val loadedProperties = serverProperties ?: return
                         val connection = connection ?: return
                         if (propsRequestJob?.isActive == true) {
@@ -1038,6 +1079,7 @@ class MainActivity : AbstractBaseActivity() {
                     override fun onDrawerClosed(drawerView: View) {
                         super.onDrawerClosed(drawerView)
                         updateDrawerMode(false)
+                        updateBackPressedCallbackState()
                     }
                 }
             )
@@ -1125,12 +1167,7 @@ class MainActivity : AbstractBaseActivity() {
             if (item.groupId == R.id.servers) {
                 if (item.itemId != prefs.getActiveServerId()) {
                     // Executed once the properties of the new server are loaded
-                    pendingAction = when (prefs.getStringOrNull(PrefKeys.START_PAGE)) {
-                        ACTION_HABPANEL_SELECTED -> PendingAction.OpenWebViewUi(WebViewUi.HABPANEL, item.itemId, null)
-                        ACTION_MAIN_UI_SELECTED -> PendingAction.OpenWebViewUi(WebViewUi.MAIN_UI, item.itemId, null)
-                        ACTION_FRONTAIL_SELECTED -> PendingAction.OpenWebViewUi(WebViewUi.FRONTAIL, item.itemId, null)
-                        else -> null
-                    }
+                    pendingAction = startPageAction(item.itemId)
                 }
                 prefs.edit {
                     putActiveServerId(item.itemId)
@@ -1276,15 +1313,16 @@ class MainActivity : AbstractBaseActivity() {
         val defaultIcon = ContextCompat.getDrawable(this, R.drawable.ic_openhab_appicon_24dp)
         item.icon = applyDrawerIconTint(defaultIcon)
         val conn = connection
+        val icon = sitemap.icon
 
-        if (sitemap.icon == null || conn == null) {
+        if (icon == null || conn == null) {
             return
         }
         launch {
             val context = this@MainActivity
             try {
                 item.icon = conn.httpClient
-                    .get(sitemap.icon.toUrl(context, context.determineDataUsagePolicy(conn).loadIconsWithState))
+                    .get(icon.toUrl(context, context.determineDataUsagePolicy(conn).loadIconsWithState))
                     .asBitmap(
                         defaultIcon!!.intrinsicWidth,
                         getIconFallbackColor(IconBackground.APP_THEME),
@@ -1366,6 +1404,16 @@ class MainActivity : AbstractBaseActivity() {
         else -> false
     }
 
+    private fun startPageAction(serverId: Int) = webViewUiForAction(prefs.getStringOrNull(PrefKeys.START_PAGE))
+        ?.let { ui -> PendingAction.OpenWebViewUi(ui, serverId, null) }
+
+    private fun webViewUiForAction(action: String?) = when (action) {
+        ACTION_HABPANEL_SELECTED -> WebViewUi.HABPANEL
+        ACTION_MAIN_UI_SELECTED -> WebViewUi.MAIN_UI
+        ACTION_FRONTAIL_SELECTED -> WebViewUi.FRONTAIL
+        else -> null
+    }
+
     private fun executeActionForServer(serverId: Int, action: () -> Unit): Boolean = when {
         serverId !in prefs.getConfiguredServerIds() -> {
             showSnackbar(
@@ -1382,6 +1430,9 @@ class MainActivity : AbstractBaseActivity() {
             updateDrawerServerEntries()
             false
         }
+
+        // Wait for the connection to the server, e.g. after a Wi-Fi based server switch
+        serverId != connectionServerId -> false
 
         else -> {
             action()
@@ -1482,6 +1533,28 @@ class MainActivity : AbstractBaseActivity() {
         val activeServerName = ServerConfiguration.load(prefs, getSecretPrefs(), prefs.getActiveServerId())?.name
         setTitle(title.orDefaultIfEmpty(activeServerName.orEmpty()).orDefaultIfEmpty(getString(R.string.app_name)))
         drawerToggle.isDrawerIndicatorEnabled = !controller.canGoBack()
+        updateBackPressedCallbackState()
+    }
+
+    /**
+     * Only intercept back navigation if we're going to consume it. Otherwise the system can't
+     * show the predictive back animation.
+     */
+    fun updateBackPressedCallbackState() {
+        val isExitSnackbarShown = lastSnackbar?.view?.tag == SNACKBAR_TAG_PRESS_AGAIN_EXIT &&
+            lastSnackbar?.isShownOrQueued == true
+        onBackPressedCallback.isEnabled = binding.drawerContainer.isDrawerOpen(binding.leftDrawer) ||
+            controller.canGoBack() ||
+            (isFullscreenEnabled && !isExitSnackbarShown)
+    }
+
+    private fun showPressBackAgainToExitSnackbar() {
+        showSnackbar(
+            SNACKBAR_TAG_PRESS_AGAIN_EXIT,
+            R.string.press_back_to_exit,
+            onDismissListener = { updateBackPressedCallbackState() }
+        )
+        updateBackPressedCallbackState()
     }
 
     fun setProgressIndicatorVisible(visible: Boolean) {
@@ -1766,6 +1839,9 @@ class MainActivity : AbstractBaseActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
             return
         }
+        val manager = shortcutManager ?: return
+        // ShortcutManager#addDynamicShortcuts() and #disableShortcuts() may take several seconds,
+        // so they must not run on the main thread.
         if (visible) {
             val intent = Intent(this, MainActivity::class.java)
                 .setAction(action)
@@ -1774,13 +1850,18 @@ class MainActivity : AbstractBaseActivity() {
                 .setIcon(Icon.createWithResource(this, icon))
                 .setIntent(intent)
                 .build()
-            try {
-                shortcutManager?.addDynamicShortcuts(listOf(shortcut))
-            } catch (e: IllegalArgumentException) {
-                Log.e(TAG, "Failed to add shortcut $id", e)
+            launch(Dispatchers.IO) {
+                try {
+                    manager.addDynamicShortcuts(listOf(shortcut))
+                } catch (e: IllegalArgumentException) {
+                    Log.e(TAG, "Failed to add shortcut $id", e)
+                }
             }
         } else {
-            shortcutManager?.disableShortcuts(listOf(id), getString(disableMessage))
+            val message = getString(disableMessage)
+            launch(Dispatchers.IO) {
+                manager.disableShortcuts(listOf(id), message)
+            }
         }
     }
 

@@ -1,0 +1,8 @@
+## What's Changed
+* Fix inverted allowStateLoss flag by @alvarolobato in https://github.com/openhab/openhab-android/pull/4113
+* Allow filtering device controls by group by @mueller-ma in https://github.com/openhab/openhab-android/pull/4067
+
+## New Contributors
+* @alvarolobato made their first contribution in https://github.com/openhab/openhab-android/pull/4113
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.13-beta...3.22.14-beta

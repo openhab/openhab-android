@@ -34,5 +34,12 @@ data class WebViewUi(val serverFlag: Int, val fragment: Class<out AbstractWebVie
             0,
             FrontailWebViewFragment::class.java
         )
+
+        fun forFragmentName(name: String?) = listOf(HABPANEL, MAIN_UI, FRONTAIL).firstOrNull { ui ->
+            ui.fragment.name == name
+        }
     }
 }
+
+fun ServerProperties.hasWebViewUiInstalled(ui: WebViewUi): Boolean =
+    if (ui.serverFlag == 0) true else flags and ui.serverFlag != 0

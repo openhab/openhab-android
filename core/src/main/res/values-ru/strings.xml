@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Item tag type labels -->
+    <string name="item_tag_location_garage">Гараж</string>
+    <string name="item_tag_location_house">Дом</string>
+    <string name="item_tag_equipment_battery">Батарея</string>
+    <string name="item_tag_equipment_camera">Камера</string>
+    <string name="item_tag_equipment_fan">Вентилятор</string>
+    <string name="item_tag_equipment_lock">Замок</string>
+</resources>
