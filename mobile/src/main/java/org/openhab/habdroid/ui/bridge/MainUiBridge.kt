@@ -74,10 +74,12 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
     private val shimScript = loadShim(webView.context)
     private var startScript: ScriptHandler? = null
     private var listenerInstalled = false
+    private var installedOrigin: String? = null
     private var replyProxy: JavaScriptReplyProxy? = null
     private var page: PageImpl? = null
     private val pending = mutableMapOf<String, Pending>()
     private var nextId = 0
+    private var destroyed = false
 
     /**
      * True once Main UI, or the shim for it, has said hello on the page now loaded.
@@ -90,9 +92,18 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
      * @return false if the bridge can't be used for this origin.
      */
     fun install(origin: String): Boolean {
+        if (destroyed) {
+            return false
+        }
+        if (listenerInstalled && origin == installedOrigin) {
+            // Replacing the listener while the old page is still up crashes the WebView natively once that page
+            // posts to it, e.g. on a reload after returning to the app.
+            return true
+        }
         if (listenerInstalled) {
             WebViewCompat.removeWebMessageListener(webView, OBJECT_NAME)
             listenerInstalled = false
+            installedOrigin = null
         }
         try {
             WebViewCompat.addWebMessageListener(webView, OBJECT_NAME, setOf(origin)) {
@@ -113,6 +124,7 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
             return false
         }
         listenerInstalled = true
+        installedOrigin = origin
         return true
     }
 
@@ -120,6 +132,9 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
      * Sets what the next page starts with. [info] is the protocol's `HostInfo`.
      */
     fun setStartupInfo(info: JSONObject) {
+        if (destroyed) {
+            return
+        }
         startScript?.remove()
         // Runs on every origin, because it also provides OHApp. The bridge part only runs where the listener above
         // put window.OHBridge.
@@ -140,10 +155,18 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
     }
 
     /**
-     * Drops all messages still waiting. Call when the web view goes away.
+     * Drops all messages still waiting and detaches from the web view. Call before the web view is destroyed: a
+     * message from the old page reaching a listener on a destroyed web view crashes the WebView natively.
      */
     fun destroy() {
+        destroyed = true
         pending.keys.toList().forEach { finish(it) }
+        startScript?.remove()
+        startScript = null
+        if (listenerInstalled) {
+            WebViewCompat.removeWebMessageListener(webView, OBJECT_NAME)
+            listenerInstalled = false
+        }
         replyProxy = null
         page = null
     }
@@ -192,6 +215,9 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
     fun activateMenuEntry(id: String) = send("menu.activate", JSONObject().put("id", id))
 
     private fun receive(json: String, proxy: JavaScriptReplyProxy) {
+        if (destroyed) {
+            return
+        }
         when (val message = MainUiBridgeProtocol.parseIncoming(json)) {
             is Incoming.Hello -> {
                 Log.d(TAG, "Page is ${message.impl}, took ${message.accepted}")
@@ -251,7 +277,7 @@ class MainUiBridge(private val webView: WebView, private val scope: CoroutineSco
     }
 
     private fun attempt(id: String, entry: Pending) {
-        if (pending[id] !== entry) {
+        if (destroyed || pending[id] !== entry) {
             return
         }
         val waited = (SystemClock.elapsedRealtime() - entry.queuedAt).milliseconds
