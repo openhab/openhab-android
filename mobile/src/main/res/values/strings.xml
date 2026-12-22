@@ -137,6 +137,13 @@
     <string name="settings_show_sitemaps_in_drawer">Show all Sitemaps in side menu</string>
     <string name="settings_server_name">Server name</string>
     <string name="settings_add_server">Add server</string>
+    <string name="settings_set_up_tv">Set up TV</string>
+    <string name="settings_set_up_tv_summary">Scan the QR code shown by the openHAB app on your TV to transfer this server to it</string>
+    <string name="settings_set_up_tv_scan_prompt">Scan the QR code shown on the TV</string>
+    <string name="settings_set_up_tv_invalid_code">This isn\'t a QR code of the openHAB app on a TV</string>
+    <string name="settings_set_up_tv_no_connection">Set up a connection first</string>
+    <string name="settings_set_up_tv_success">Server transferred to the TV</string>
+    <string name="settings_set_up_tv_failure">Couldn\'t reach the TV. Make sure that phone and TV are in the same network.</string>
     <string name="settings_edit_server">Edit server</string>
     <string name="server_with_name">Server %s</string>
     <string name="settings_server_at_least_name_and_connection">At least server name and one connection is required</string>
@@ -665,6 +672,8 @@
     <string name="tv_setup_search_again">Search again</string>
     <string name="tv_setup_enter_manually">Enter server manually</string>
     <string name="tv_settings_server">Server</string>
+    <string name="tv_pairing_hint">Scan this code with the openHAB app on your phone to transfer the server settings: Settings → Server → Set up TV. Phone and TV must be in the same network.</string>
+    <string name="tv_pairing_no_network">Connect the TV to a network to transfer the server settings from your phone.</string>
     <string name="tv_settings_sitemap">Sitemap</string>
     <string name="tv_loading">Loading\u2026</string>
     <string name="tv_color_hue">Hue</string>
