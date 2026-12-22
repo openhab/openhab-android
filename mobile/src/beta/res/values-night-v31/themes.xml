@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="openHAB.Launch" parent="openHAB.Base">
+        <item name="colorPrimaryDark">@android:color/background_dark</item>
+        <!-- Without this, the system may drop the white icon background on the dark splash screen,
+             which makes the black 'BETA' text of the icon unreadable -->
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+    </style>
+</resources>
