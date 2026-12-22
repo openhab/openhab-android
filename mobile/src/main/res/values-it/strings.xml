@@ -251,6 +251,7 @@
     <string name="action_settings">Impostazioni</string>
     <string name="nfc_info_hint">Gli aggiornamenti degli Item possono essere scritti su tag NFC. Puoi selezionare un Item qui o puoi premere a lungo un Widget sulla Sitemap.</string>
     <string name="info_not_set">Non impostato</string>
+    <string name="item_preference_clear">Cancella</string>
     <string name="empty_page">Questa pagina non contiene tutti i widget impostati per essere visibili</string>
     <!-- Background tasks -->
     <string name="send_device_info_to_server">Invia informazioni del dispositivo al server</string>
@@ -638,7 +639,6 @@
     <string name="car_error_no_network">Connessione alla rete non disponibile</string>
     <string name="car_error_sitemap_load_failure">Sitemap non può essere caricata</string>
     <string name="car_error_retry_button">Riprova</string>
-    <string name="car_error_close_button">Chiuso</string>
     <string name="car_error_debug_header">Motivo errore:</string>
     <string name="car_section_header_other_items">Altri item</string>
     <!-- Tiles -->
