@@ -78,7 +78,7 @@ class DayDream : DreamService() {
     override fun onDreamingStarted() {
         super.onDreamingStarted()
 
-        setupDateView()
+        setupClockAndDateViews()
 
         val scope = CoroutineScope(Dispatchers.Main + SupervisorJob()).also {
             this.dreamScope = it
@@ -104,8 +104,12 @@ class DayDream : DreamService() {
         dreamScope = null
     }
 
-    private fun setupDateView() {
+    private fun setupClockAndDateViews() {
         val binding = binding ?: return
+        val showClock = getPrefs().getBoolean(PrefKeys.DAY_DREAM_SHOW_CLOCK, true)
+        binding.clock.isVisible = showClock
+        binding.date.isVisible = showClock
+
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEE, MMMM d, yyyy")
         binding.date.format12Hour = pattern
         binding.date.format24Hour = pattern

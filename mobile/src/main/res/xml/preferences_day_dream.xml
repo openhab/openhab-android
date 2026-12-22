@@ -15,4 +15,10 @@
         android:title="@string/screensaver_bright_screen"
         android:widgetLayout="@layout/preference_material_switch"
         app:singleLineTitle="false" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="daydream_show_clock"
+        android:title="@string/screensaver_show_clock"
+        android:widgetLayout="@layout/preference_material_switch"
+        app:singleLineTitle="false" />
 </androidx.preference.PreferenceScreen>
