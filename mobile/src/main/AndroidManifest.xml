@@ -106,11 +106,14 @@
             </intent-filter>
         </activity>
 
-        <!-- DayDreamPreferencesActivity only calls PreferencesActivity, so don't keep it in history -->
+        <!-- DayDreamPreferencesActivity only calls PreferencesActivity, so don't keep it in history.
+             It's launched by the system settings in a new task. Use an empty task affinity to not end up in the task of
+             MainActivity, as otherwise going back would show MainActivity instead of the system settings. -->
         <activity
             android:name=".ui.preference.DayDreamPreferencesActivity"
             android:exported="true"
-            android:noHistory="true" />
+            android:noHistory="true"
+            android:taskAffinity="" />
         <activity
             android:name=".ui.AboutActivity"
             android:label="@string/about_title"
