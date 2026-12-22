@@ -1,0 +1,5 @@
+## What's Changed
+* Add Android features to screensaver in beta by @mueller-ma in https://github.com/openhab/openhab-android/pull/4133
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.15-beta...3.22.16-beta
