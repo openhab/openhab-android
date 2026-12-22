@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Item tag type labels -->
+    <string name="item_tag_location_garage">חניה</string>
+    <string name="item_tag_location_house">בית</string>
+    <string name="item_tag_equipment_battery">סוללה</string>
+    <string name="item_tag_equipment_camera">מצלמה</string>
+    <string name="item_tag_equipment_fan">מאוורר</string>
+    <string name="item_tag_equipment_lock">מנעול</string>
+</resources>

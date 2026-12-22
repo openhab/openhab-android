@@ -1,0 +1,6 @@
+## What's Changed
+* Reopen the web UI after a connection change by @stamateviorel in https://github.com/openhab/openhab-android/pull/4095
+* Use item picker for screensaver item by @mueller-ma in https://github.com/openhab/openhab-android/pull/4066
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.12-beta...3.22.13-beta

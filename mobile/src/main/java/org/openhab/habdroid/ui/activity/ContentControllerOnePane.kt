@@ -34,7 +34,7 @@ class ContentControllerOnePane(activity: MainActivity) : ContentController(activ
             else -> sitemapFragment
         }
 
-        fm.commit(!fm.isStateSaved) {
+        fm.commit(allowStateLoss = fm.isStateSaved) {
             setCustomAnimations(determineEnterAnim(reason), determineExitAnim(reason))
             replace(R.id.content, fragment ?: defaultProgressFragment)
         }

@@ -34,6 +34,7 @@ import org.openhab.habdroid.databinding.DrawerHeaderBinding
 import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.Sitemap
 import org.openhab.habdroid.model.WebViewUi
+import org.openhab.habdroid.model.hasWebViewUiInstalled
 import org.openhab.habdroid.model.sortedWithDefaultName
 import org.openhab.habdroid.ui.bridge.MainUiMenu
 import org.openhab.habdroid.ui.bridge.MenuEntry
@@ -316,14 +317,15 @@ class DrawerController(private val activity: MainActivity, private val onItemSel
         val defaultIcon = ContextCompat.getDrawable(activity, R.drawable.ic_openhab_appicon_24dp)
         item.icon = applyDrawerIconTint(defaultIcon)
         val conn = activity.connection
+        val icon = sitemap.icon
 
-        if (sitemap.icon == null || conn == null) {
+        if (icon == null || conn == null) {
             return
         }
         activity.launch {
             try {
                 item.icon = conn.httpClient
-                    .get(sitemap.icon.toUrl(activity, activity.determineDataUsagePolicy(conn).loadIconsWithState))
+                    .get(icon.toUrl(activity, activity.determineDataUsagePolicy(conn).loadIconsWithState))
                     .asBitmap(
                         defaultIcon!!.intrinsicWidth,
                         activity.getIconFallbackColor(IconBackground.APP_THEME),

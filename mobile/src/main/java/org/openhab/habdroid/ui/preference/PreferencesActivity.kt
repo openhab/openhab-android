@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
 import android.view.MenuItem
+import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
@@ -29,13 +30,18 @@ import androidx.fragment.app.commit
 import org.openhab.habdroid.R
 import org.openhab.habdroid.background.tiles.AbstractTileService
 import org.openhab.habdroid.databinding.ActivityPrefsBinding
+import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.ui.AbstractBaseActivity
 import org.openhab.habdroid.ui.preference.fragments.AbstractSettingsFragment
 import org.openhab.habdroid.ui.preference.fragments.DayDreamFragment
 import org.openhab.habdroid.ui.preference.fragments.MainSettingsFragment
+import org.openhab.habdroid.ui.preference.fragments.ServerEditorFragment
 import org.openhab.habdroid.ui.preference.fragments.TileOverviewFragment
 import org.openhab.habdroid.ui.preference.fragments.TileSettingsFragment
 import org.openhab.habdroid.ui.preference.fragments.WidgetSettingsFragment
+import org.openhab.habdroid.util.getPrefs
+import org.openhab.habdroid.util.getPrimaryServerId
+import org.openhab.habdroid.util.getSecretPrefs
 import org.openhab.habdroid.util.parcelable
 
 /**
@@ -43,6 +49,7 @@ import org.openhab.habdroid.util.parcelable
  */
 class PreferencesActivity : AbstractBaseActivity() {
     private lateinit var resultIntent: Intent
+    private lateinit var binding: ActivityPrefsBinding
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,14 +89,32 @@ class PreferencesActivity : AbstractBaseActivity() {
             supportFragmentManager.commit {
                 add(R.id.activity_content, fragment)
             }
+            if (intent.action == ACTION_WEAR_SETUP) {
+                openPrimaryServerEditor()
+            }
         } else {
             resultIntent = savedInstanceState.parcelable<Intent>(STATE_KEY_RESULT) ?: Intent()
         }
         setResult(RESULT_OK, resultIntent)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_WEAR_SETUP) {
+            openPrimaryServerEditor()
+        }
+    }
+
+    /**
+     * Opens the settings of the primary server, which is the server shown on the watch
+     */
+    private fun openPrimaryServerEditor() {
+        val config = ServerConfiguration.load(getPrefs(), getSecretPrefs(), getPrefs().getPrimaryServerId()) ?: return
+        openSubScreen(ServerEditorFragment.newInstance(config))
+    }
+
     override fun inflateBinding(): CommonBinding {
-        val binding = ActivityPrefsBinding.inflate(layoutInflater)
+        binding = ActivityPrefsBinding.inflate(layoutInflater)
         return CommonBinding(binding.root, binding.appBar, binding.coordinator, binding.activityContent)
     }
 
@@ -110,6 +135,10 @@ class PreferencesActivity : AbstractBaseActivity() {
 
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    fun setAppBarLiftOnScrollTarget(view: View) {
+        binding.appBar.root.setLiftOnScrollTargetView(view)
     }
 
     fun handleThemeChange() {
@@ -185,6 +214,7 @@ class PreferencesActivity : AbstractBaseActivity() {
 
     companion object {
         const val ACTION_DAY_DREAM = "day_dream"
+        const val ACTION_WEAR_SETUP = "wear_setup"
         const val RESULT_EXTRA_THEME_CHANGED = "theme_changed"
         const val RESULT_EXTRA_SITEMAP_CLEARED = "sitemap_cleared"
         const val RESULT_EXTRA_SITEMAP_DRAWER_CHANGED = "sitemap_drawer_changed"
