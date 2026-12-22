@@ -41,8 +41,11 @@ import org.openhab.habdroid.model.CloudMessage
 import org.openhab.habdroid.model.CloudNotificationAction
 import org.openhab.habdroid.util.CacheManager
 import org.openhab.habdroid.util.determineDataUsagePolicy
+import org.openhab.habdroid.util.getActiveServerId
 import org.openhab.habdroid.util.getBackgroundTasksManager
 import org.openhab.habdroid.util.getConnectionFactory
+import org.openhab.habdroid.util.getPrefs
+import org.openhab.habdroid.util.getPrimaryServerId
 
 class CloudNotificationAdapter(
     private val context: Context,
@@ -355,7 +358,9 @@ class CloudNotificationAdapter(
             notification: CloudMessage.CloudNotification,
             cna: CloudNotificationAction
         ) {
-            val intent = NotificationHandlingReceiver.createActivityIntent(context, notification.id, cna)
+            val prefs = context.getPrefs()
+            val serverId = if (usePrimaryServer) prefs.getPrimaryServerId() else prefs.getActiveServerId()
+            val intent = NotificationHandlingReceiver.createActivityIntent(context, notification.id, cna, serverId)
             val action = cna.action
             when {
                 intent != null -> try {

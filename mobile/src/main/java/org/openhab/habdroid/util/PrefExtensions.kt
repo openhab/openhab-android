@@ -57,6 +57,28 @@ fun SharedPreferences.getLocalUrl(id: Int = getActiveServerId()): String =
 fun SharedPreferences.getRemoteUrl(id: Int = getActiveServerId()): String =
     getStringOrNull(PrefKeys.buildServerKey(id, PrefKeys.REMOTE_URL_PREFIX)).orEmpty()
 
+/**
+ * Returns the openHAB Cloud user id that was returned when registering for push notifications
+ * at the given server, or null if the server isn't registered (yet).
+ */
+fun SharedPreferences.getCloudUserId(id: Int): String? =
+    getStringOrNull(PrefKeys.buildServerKey(id, PrefKeys.CLOUD_USER_ID_PREFIX))
+
+/**
+ * Maps the openHAB Cloud user id sent along with a push notification to the configured server
+ * it belongs to. If several servers share the same cloud login, the active server is preferred,
+ * then the primary one.
+ */
+fun SharedPreferences.findServerIdForCloudUserId(cloudUserId: String): Int? {
+    val candidates = getConfiguredServerIds().filter { id -> getCloudUserId(id) == cloudUserId }
+    return when {
+        candidates.isEmpty() -> null
+        getActiveServerId() in candidates -> getActiveServerId()
+        getPrimaryServerId() in candidates -> getPrimaryServerId()
+        else -> candidates.minOrNull()
+    }
+}
+
 fun SharedPreferences.getDefaultSitemap(connection: Connection?, id: Int = getActiveServerId()): DefaultSitemap? {
     if (connection is DemoConnection) {
         return DefaultSitemap("home", "Smart Home")
@@ -180,6 +202,10 @@ fun SharedPreferences.Editor.putActiveServerId(id: Int) {
 
 fun SharedPreferences.Editor.putPrimaryServerId(id: Int) {
     putInt(PrefKeys.PRIMARY_SERVER_ID, id)
+}
+
+fun SharedPreferences.Editor.putCloudUserId(id: Int, cloudUserId: String?) {
+    putString(PrefKeys.buildServerKey(id, PrefKeys.CLOUD_USER_ID_PREFIX), cloudUserId)
 }
 
 fun SharedPreferences.updateDefaultSitemap(connection: Connection?, sitemap: Sitemap?, id: Int = getActiveServerId()) {
