@@ -59,15 +59,13 @@ jobs:
       - name: Build APK
         run: bash gradlew :mobile:assembleFull${{ env.releaseFlavor }}Release
 
-      - uses: r0adkll/sign-android-release@v1.0.4
-        name: Sign APK
+      - name: Sign APK
         id: sign_app
-        with:
-          releaseDirectory: mobile/build/outputs/apk/full${{ env.releaseFlavor }}/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: "sign"
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+        run: ci/sign-release.sh "mobile/build/outputs/apk/full${{ env.releaseFlavor }}/release"
         env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: "sign"
           BUILD_TOOLS_VERSION: "34.0.0"
 
       - uses: svenstaro/upload-release-action@v2
@@ -83,16 +81,13 @@ jobs:
       - name: Build App Bundle
         run: bash gradlew :mobile:bundleFullStableRelease
 
-      - uses: r0adkll/sign-android-release@v1.0.4
-        name: Sign App Bundle
+      - name: Sign App Bundle
         id: sign_aab
-        with:
-          releaseDirectory: mobile/build/outputs/bundle/fullStableRelease
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: "sign"
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+        run: ci/sign-release.sh "mobile/build/outputs/bundle/fullStableRelease"
         env:
-          BUILD_TOOLS_VERSION: "34.0.0"
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: "sign"
 
       - uses: actions/upload-artifact@v7
         name: Upload App Bundle
