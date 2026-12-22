@@ -90,6 +90,12 @@
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
 
+        <!-- Allow scanning the QR code of the TV in portrait mode -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:ignore="DiscouragedApi"
+            tools:replace="screenOrientation" />
         <activity
             android:name=".ui.preference.PreferencesActivity"
             android:label="@string/app_preferences_name"
