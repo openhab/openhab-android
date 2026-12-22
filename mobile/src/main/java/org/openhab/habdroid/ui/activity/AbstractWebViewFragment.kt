@@ -321,6 +321,9 @@ abstract class AbstractWebViewFragment :
     fun goBack(): Boolean {
         if (webView?.canGoBack() == true) {
             val oldUrl = webView?.url
+            // The previous page might load fine, if it doesn't the error is shown again
+            updateViewVisibility(false, null)
+            webView?.setBackgroundColor(Color.TRANSPARENT)
             do {
                 webView?.goBack()
                 // Skip redundant history entries while going back
@@ -369,14 +372,18 @@ abstract class AbstractWebViewFragment :
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 Log.e(TAG, "onReceivedError() on URL: ${request.url}")
-                handleError(request.url)
+                if (request.isForMainFrame) {
+                    updateViewVisibility(true, null, error.description)
+                } else {
+                    handleError(request.url)
+                }
             }
 
             @Deprecated(message = "Function is called on older Android versions")
             override fun onReceivedError(view: WebView, errorCode: Int, description: String, failingUrl: String) {
                 Log.e(TAG, "onReceivedError() (deprecated) on URL: $failingUrl")
                 // This deprecated version is only called for the main resource, so no need to check for 'pathForError' here
-                updateViewVisibility(true, null)
+                updateViewVisibility(true, null, description)
             }
 
             override fun onReceivedHttpError(
@@ -385,6 +392,10 @@ abstract class AbstractWebViewFragment :
                 errorResponse: WebResourceResponse
             ) {
                 Log.e(TAG, "onReceivedHttpError() on URL: ${request.url}")
+                if (request.isForMainFrame) {
+                    // Error pages often have no styling, so their black text is unreadable on a dark background
+                    view.setBackgroundColor(Color.WHITE)
+                }
                 handleError(request.url)
             }
         }
@@ -398,11 +409,16 @@ abstract class AbstractWebViewFragment :
      * Change the visibility of the progress and error indicators and the WebView.
      * @param error null if the error state didn't change, true if an error occurred, false if an error was cleared.
      * @param loadingProgress null if no loading happens, current progress otherwise.
+     * @param errorDetails technical reason of the error, only used if error is true.
      */
-    private fun updateViewVisibility(error: Boolean?, loadingProgress: Int?) {
+    private fun updateViewVisibility(error: Boolean?, loadingProgress: Int?, errorDetails: CharSequence? = null) {
         error?.let {
             webView?.isVisible = !error
             binding?.empty?.isVisible = error
+            binding?.errorDetails?.apply {
+                text = errorDetails
+                isVisible = !errorDetails.isNullOrEmpty()
+            }
         }
         binding?.progress?.apply {
             isVisible = loadingProgress != null
