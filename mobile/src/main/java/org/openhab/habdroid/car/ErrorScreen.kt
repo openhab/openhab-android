@@ -28,9 +28,10 @@ class ErrorScreen(
     carContext: CarContext,
     private val message: CharSequence?,
     private val reason: Throwable?,
-    private val actionLabel: String,
-    private val actionHandler: () -> Unit
+    private val buttons: List<Button>
 ) : Screen(carContext) {
+    data class Button(val label: String, val onClick: () -> Unit)
+
     override fun onGetTemplate(): Template {
         val header = Header.Builder()
             .setStartHeaderAction(Action.APP_ICON)
@@ -49,14 +50,16 @@ class ErrorScreen(
             carContext.getString((errorMessageResId))
         }
 
-        val action = Action.Builder()
-            .setTitle(actionLabel)
-            .setOnClickListener(actionHandler)
-            .build()
-
         val messageBuilder = MessageTemplate.Builder(actualMessage)
             .setHeader(header)
-            .addAction(action)
+
+        buttons.forEach { button ->
+            val action = Action.Builder()
+                .setTitle(button.label)
+                .setOnClickListener(button.onClick)
+                .build()
+            messageBuilder.addAction(action)
+        }
 
         reason?.let {
             messageBuilder
