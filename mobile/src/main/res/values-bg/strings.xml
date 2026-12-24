@@ -16,6 +16,7 @@
     <!-- %1$s: Name of a UI, %2$s: Server name. Example: HABPanel (House). Use the source string as translation if the punctuation rules are the same as in English. -->
     <string name="app_notifications">Известия</string>
     <string name="habpanel_error">Грешка при зареждане на HABPanel</string>
+    <string name="main_ui_error">Грешка при зареждане на Main UI</string>
     <string name="mainmenu_openhab_selectsitemap">Избери сайткарта по подразбиране</string>
     <string name="settings_clear_caches">Изчисти кеша</string>
     <!-- App settings strings -->
@@ -50,6 +51,7 @@
     <string name="settings_openhab_icon_format">Формат на иконите</string>
     <string name="settings_openhab_icon_format_png">Растерна графика</string>
     <string name="settings_openhab_icon_format_svg">Вектор</string>
+    <string name="settings_image_widget_scaling">Оразмери картинките, за да запълнят екрана</string>
     <string name="settings_chart_scaling">Мащабиране на графиката</string>
     <string name="settings_chart_scaling_summary">Забележка: Малките мащаби свиват шрифтовете и ширината на линиите така, че има повече пространство за графиката, но четливостта на шрифта може да пострада.</string>
     <string name="settings_chart_scaling_value_xs">Много малка</string>
@@ -62,6 +64,7 @@
     <string name="settings_no_default_sitemap">Няма избрана сайткарта по подразбиране</string>
     <!-- %1$s: Default Sitemap label -->
     <string name="settings_current_default_sitemap">Текущa сайткарта по подразбиране: %1$s</string>
+    <string name="settings_wear_complication_group_all">Всички елементи</string>
     <string name="settings_wear_load_failed">Грешка при сваляне на данни от сървъра</string>
     <string name="settings_openhab_alt_connection">Дистанционно</string>
     <string name="settings_openhab_connection">Локално</string>
@@ -108,6 +111,9 @@
     <string name="device_control_subtitle_location">Местоположение</string>
     <string name="device_control_subtitle_equipment">Оборудване</string>
     <string name="device_control_subtitle_location_equipment">Местоположение и оборудване</string>
+    <string name="device_control_subtitle_item_name">Име на елемент</string>
+    <string name="device_control_group_not_set">Всички елементи за показани</string>
+    <string name="screensaver_item">Показан елемент</string>
     <string name="screensaver_bright_screen">Светъл екран</string>
     <string name="screensaver_error_loading_item">Грешка при зареждане на елемент „%s“</string>
     <!-- App messages strings -->
@@ -124,6 +130,7 @@
     <string name="app_shortcut_disabled_notifications">Отдалеченият ти сървър го няма</string>
     <string name="app_shortcut_disabled_voice_recognition">Устройството ти няма инсталирана програма за разпознаване на говор</string>
     <string name="no_position_set">Не е настроена позиция</string>
+    <string name="copy_item_name">Копиране на име на елемент</string>
     <!-- An Item name has been copied to clipboard, e.g. Copied "GF_Lights" -->
     <string name="copied_item_name">Копирах „%s“</string>
     <!-- Error messages -->
@@ -163,6 +170,7 @@
     <string name="error_short_certificate_expired">Сертификатът не е изтекъл</string>
     <string name="error_short_certificate_not_valid_yet">Сертификатът още не е валиден</string>
     <string name="error_short_certificate_revoked">Сертификатът е анулиран</string>
+    <string name="error_short_connection_failed">Връзката се провали</string>
     <string name="error_short_certificate_wrong_host">Сертификатът не е валиден за %s</string>
     <!-- The following strings are referenced via reflection in Context.getHumanReadableErrorMessage -->
     <string name="error_short_http_code_404" tools:keep="@string/error_short_http_code_404">Не беше намерено (HTTP код %d)</string>
@@ -179,6 +187,7 @@
     <string name="info_write_tag_unsupported">Устройството не поддържа NFC</string>
     <string name="action_settings">Настройки</string>
     <string name="info_not_set">Не е зададено</string>
+    <string name="item_preference_clear">Изчисти</string>
     <!-- Background tasks -->
     <string name="send_device_info_to_server">Изпращай информация за устройството до сървъра</string>
     <string name="send_device_info_to_server_short">Изпрати информация за устройството</string>
@@ -201,11 +210,13 @@
     <string name="settings_bluetooth_devices">Свързани Bluetooth устройства</string>
     <string name="settings_bluetooth_devices_summary_off">Не изпращай свързаните Bluetooth устройства</string>
     <string name="settings_background_tasks_permission_hint_pre_r">Тази функция изисква допълнителни права, за да работи. След като я включиш, ще бъдеш помолен да одобриш необходимите права.</string>
+    <string name="settings_permission_denied">Някои функции са изключени поради липсващи разрешения</string>
     <string name="settings_background_tasks_permission_allow">Разреши</string>
     <string name="waiting_for_item_upload">Изчакване на мрежата да обнови елементите</string>
     <string name="item_upload_in_progress">Елементите се зареждат</string>
     <string name="notification_channel_messages_default_severity">По подразбиране</string>
     <string name="notification_channel_group_messages">Съобщения</string>
+    <string name="notification_tag_filter_all">Всичко</string>
     <string name="notification_image_load_failed">Картинката не можа да бъде заредена</string>
     <plurals name="summary_notification_text">
         <item quantity="one">%d ново известие</item>
@@ -218,7 +229,9 @@
     <!-- %1$s: Item label, %2$s: HTTP error message -->
     <string name="item_update_short_status_waiting">Чакам…</string>
     <string name="item_update_short_status_sending">Изпращам…</string>
+    <string name="error_no_valid_item_name">Въведи име на съществуващ елемент</string>
     <string name="retry">Опитай отново</string>
+    <string name="ignore">Пренебрегни</string>
     <string name="send_device_info_schedule">Честота на изпращане</string>
     <string name="send_device_info_schedule_summary">През 15 минути при зареждане, иначе всеки %s</string>
     <string name="send_device_info_schedule_15_minutes">15 минути</string>
@@ -229,6 +242,7 @@
     <!-- Device identifier -->
     <!-- Please translate "Device identifier" in this string -->
     <!-- Notification list strings -->
+    <string name="notification_show">Покажи</string>
     <string name="notification_list_empty">Още не са изпратени известия</string>
     <string name="notification_list_error">Възникна грешка при зареждането на известията</string>
     <string name="list_loading_message">Зарежда се\u2026</string>
@@ -246,7 +260,7 @@
     <string name="settings_openhab_none">Няма</string>
     <!-- Themes -->
     <string name="theme_name_light">Светла</string>
-    <string name="theme_name_dark">Тъмна</string>
+    <string name="theme_name_dark">Тъмнa</string>
     <string name="theme_name_system">Според системата</string>
     <string name="theme_name_battery_saver">Тъмен режим при пестене на батерия</string>
     <string name="theme_name_black">Черна</string>
@@ -271,6 +285,7 @@
     <string name="chart_activity_period_4_month">4 месеца</string>
     <string name="chart_activity_period_1_year">1 тодина</string>
     <string name="chart_activity_loading_progress_item">Зареждане на данни за %1$s</string>
+    <string name="chart_error_authentication">Сървърът изисква удостоверяване, за да предостави данни за графиката.\nИли оправи удостоверяването в настройките на сървъра в това приложение, или зареди графиката като картинка.</string>
     <string name="chart_error_state_format">Данните за елемент %1$s не бяха заредени. Най-вероятно типът на елемента не е съвместим с графиката.</string>
     <string name="chart_error_generic">Грешка при зареждане на графика (HTTP код %1$d).</string>
     <string name="chart_error_retry_button_chart_image">Зареди графика като картинка</string>
@@ -314,6 +329,7 @@
     <string name="about_translation">Помогнете ни в превеждането на openHAB</string>
     <string name="about_privacy_policy">Декларация за поверителност</string>
     <string name="about_rate_this_app">Оцени това приложение</string>
+    <string name="about_version">Версия</string>
     <string name="settings_debug_messages_title">Покажи информация за отстраняване на неизправности</string>
     <string name="settings_troubleshooting_title">Отстраняване на неизправности</string>
     <string name="undo">Върни</string>
@@ -357,6 +373,9 @@
     <!-- Intro "DONE" button -->
     <string name="app_intro_done_button">Готово</string>
     <!-- Item picker -->
+    <string name="item_picker_list_empty">Не беше намерен елемент</string>
+    <string name="item_picker_list_error">Грешка при зареждането на елементите</string>
+    <string name="item_picker_custom">Частна</string>
     <string name="item_picker_dialog_title">Избери действия</string>
     <!-- %1$s: Item label, %2$s: Item name, %3$s: State -->
     <string name="item_picker_blurb_command">Изпрати команда „%3$s“ до „%1$s“ (%2$s)</string>
@@ -365,8 +384,10 @@
     <string name="item_picker_item_update">Обнови</string>
     <string name="item_picker_item_command">Команда</string>
     <string name="search">Търси</string>
+    <string name="settings_tasker_plugin">Интеграция с Tasker</string>
     <string name="turn_on">Включи</string>
     <!-- Item update widget -->
+    <string name="item_update_widget_title">Контрол на елемент</string>
     <!-- %1$s: Item label, %2$s: Action, e.g. "Lights: On". Use the source string as translation if the punctuation rules are the same as in English. -->
     <!-- Used in the widget preview -->
     <string name="item_update_widget_preview_text">Отвори гаража</string>
@@ -384,12 +405,17 @@
     <string name="item_update_short_success_message_stop">Спрян</string>
     <string name="item_update_short_success_message_increase">Увеличено</string>
     <string name="item_update_short_success_message_decrease">Намалено</string>
+    <string name="item_update_short_success_message_play">Свири</string>
     <string name="item_update_short_success_message_rewind">Превърта</string>
     <string name="item_update_error_no_connection">Няма връзка</string>
     <string name="create_home_screen_widget_no_command">Покажи текущото състояние</string>
     <!-- Android TV -->
+    <string name="tv_setup_use_server">Използвай този сървър</string>
+    <string name="tv_settings_server">Сървър</string>
     <string name="tv_settings_sitemap">Сайткарта</string>
     <string name="tv_loading">Зарежда се\u2026</string>
+    <string name="tv_color_saturation">Насищане</string>
+    <string name="tv_color_brightness">Яркост</string>
     <!-- Data saver -->
     <string name="data_saver_title">Пестене на данни</string>
     <string name="data_saver_on">Елементи от сайткартата, които могат да изискват много данни, няма да се зареждат</string>
