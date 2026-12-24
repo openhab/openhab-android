@@ -6,4 +6,25 @@
     <string name="item_tag_equipment_battery">Батерия</string>
     <string name="item_tag_equipment_camera">Камера</string>
     <string name="item_tag_equipment_fan">Вентилатор</string>
+    <string name="item_tag_equipment_gate">Порта</string>
+    <string name="item_tag_equipment_lightbulb">Електрическа крушка</string>
+    <string name="item_tag_equipment_lock">Катинар</string>
+    <string name="item_tag_equipment_motiondetector">Сензор за движение</string>
+    <string name="item_tag_equipment_oven">Фурна</string>
+    <string name="item_tag_equipment_poweroutlet">Контакт</string>
+    <string name="item_tag_equipment_pump">Помпа</string>
+    <string name="item_tag_equipment_receiver">Приемник</string>
+    <string name="item_tag_equipment_refrigerator">Хладилник</string>
+    <string name="item_tag_equipment_remotecontrol">Дистанционно управление</string>
+    <string name="item_tag_equipment_screen">Екран</string>
+    <string name="item_tag_equipment_sensor">Сензор</string>
+    <string name="item_tag_equipment_siren">Сирена</string>
+    <string name="item_tag_equipment_smartphone">Умен телефон</string>
+    <string name="item_tag_equipment_smokedetector">Сензор за пушек</string>
+    <string name="item_tag_equipment_speaker">Високоговорител</string>
+    <string name="item_tag_equipment_television">Телевизор</string>
+    <string name="item_tag_equipment_valve">Вентил</string>
+    <string name="item_tag_equipment_washingmachine">Пералня</string>
+    <string name="item_tag_equipment_whitegood">Бяла техника</string>
+    <string name="item_tag_equipment_window">Прозорец</string>
 </resources>
