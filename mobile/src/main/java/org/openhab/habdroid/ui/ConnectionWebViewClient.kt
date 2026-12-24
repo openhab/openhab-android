@@ -45,6 +45,9 @@ import org.openhab.habdroid.util.isDemoModeEnabled
 import org.openhab.habdroid.util.openInBrowser
 
 open class ConnectionWebViewClient(val connection: Connection) : WebViewClient() {
+    /** Called when a page other than [EMPTY_PAGE] has finished loading. */
+    var onRealPageFinished: (() -> Unit)? = null
+
     override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
         val proxyHost = (connection as? CloudConnection)?.proxyUrl?.host
         if ((proxyHost != null && host == proxyHost) || host == connection.httpClient.targetHost) {
@@ -78,6 +81,13 @@ open class ConnectionWebViewClient(val connection: Connection) : WebViewClient()
         uri.openInBrowser(view.context)
 
         return true
+    }
+
+    override fun onPageFinished(view: WebView, url: String?) {
+        super.onPageFinished(view, url)
+        if (url != null && url != EMPTY_PAGE) {
+            onRealPageFinished?.invoke()
+        }
     }
 
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
