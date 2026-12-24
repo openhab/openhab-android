@@ -62,6 +62,7 @@
     <string name="settings_no_default_sitemap">Няма избрана сайткарта по подразбиране</string>
     <!-- %1$s: Default Sitemap label -->
     <string name="settings_current_default_sitemap">Текущa сайткарта по подразбиране: %1$s</string>
+    <string name="settings_wear_load_failed">Грешка при сваляне на данни от сървъра</string>
     <string name="settings_openhab_alt_connection">Дистанционно</string>
     <string name="settings_openhab_connection">Локално</string>
     <string name="settings_ringtone_none">Няма</string>
@@ -108,6 +109,7 @@
     <string name="device_control_subtitle_equipment">Оборудване</string>
     <string name="device_control_subtitle_location_equipment">Местоположение и оборудване</string>
     <string name="screensaver_bright_screen">Светъл екран</string>
+    <string name="screensaver_error_loading_item">Грешка при зареждане на елемент „%s“</string>
     <!-- App messages strings -->
     <string name="title_voice_widget">Гласови команди</string>
     <string name="voice_command">Гласова команда</string>
@@ -200,8 +202,11 @@
     <string name="settings_bluetooth_devices_summary_off">Не изпращай свързаните Bluetooth устройства</string>
     <string name="settings_background_tasks_permission_hint_pre_r">Тази функция изисква допълнителни права, за да работи. След като я включиш, ще бъдеш помолен да одобриш необходимите права.</string>
     <string name="settings_background_tasks_permission_allow">Разреши</string>
+    <string name="waiting_for_item_upload">Изчакване на мрежата да обнови елементите</string>
+    <string name="item_upload_in_progress">Елементите се зареждат</string>
     <string name="notification_channel_messages_default_severity">По подразбиране</string>
     <string name="notification_channel_group_messages">Съобщения</string>
+    <string name="notification_image_load_failed">Картинката не можа да бъде заредена</string>
     <plurals name="summary_notification_text">
         <item quantity="one">%d ново известие</item>
         <item quantity="other">%d нови известия</item>
@@ -265,6 +270,10 @@
     <string name="chart_activity_period_2_month">2 месеца</string>
     <string name="chart_activity_period_4_month">4 месеца</string>
     <string name="chart_activity_period_1_year">1 тодина</string>
+    <string name="chart_activity_loading_progress_item">Зареждане на данни за %1$s</string>
+    <string name="chart_error_state_format">Данните за елемент %1$s не бяха заредени. Най-вероятно типът на елемента не е съвместим с графиката.</string>
+    <string name="chart_error_generic">Грешка при зареждане на графика (HTTP код %1$d).</string>
+    <string name="chart_error_retry_button_chart_image">Зареди графика като картинка</string>
     <string name="chart_error_retry_button_retry">Опитай отново</string>
     <!-- NFC -->
     <string name="nfc_action_on">Включено</string>
@@ -414,6 +423,7 @@
     <string name="tile_icon_clock">Часовник</string>
     <string name="tile_icon_alarm_clock">Будилник</string>
     <string name="tile_icon_bell">Звънец</string>
+    <string name="tile_icon_cloud_upload">Качване на данни в облака</string>
     <string name="tile_icon_earth">Земя</string>
     <string name="tile_icon_house">Къща</string>
     <string name="tile_icon_microphone">Микрофон</string>
