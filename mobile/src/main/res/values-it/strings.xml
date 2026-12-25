@@ -145,6 +145,8 @@
     <string name="device_control_subtitle_item_name">Nome Item</string>
     <string name="device_control">Controllo dispositivo Android</string>
     <string name="device_control_subtitle">Descrizione dell\'icona</string>
+    <string name="device_control_group">Mostra solo i membri del gruppo</string>
+    <string name="device_control_group_not_set">Sono mostrati tutti gli Items</string>
     <string name="device_control_hint">A seconda della versione di Android queste icone si trovano nel menu ottenuto premendo a lungo sul pulsante di accensione o accanto alle icone ad accesso rapido</string>
     <string name="screensaver">Salvaschermo</string>
     <string name="screensaver_item">Item Schermo</string>
@@ -363,6 +365,7 @@
     <string name="device_identifier_suggested_command_nfc_tag">Tipo di dispositivo di scansione (\"%s\" per questo dispositivo)</string>
     <string name="device_identifier_summary_not_set">I dati inviati al server e i comandi vocali non hanno il prefisso di un tipo di dispositivo</string>
     <!-- Notification list strings -->
+    <string name="notification_show">Mostra</string>
     <string name="notification_list_empty">Nessuna notifica spedita finora</string>
     <string name="notification_list_error">È successo un errore durante il caricamento delle notifiche</string>
     <string name="list_loading_message">Caricamento\u2026</string>
@@ -628,6 +631,7 @@
     <string name="settings_car_sitemap">Sitemap in macchina</string>
     <string name="settings_car_sitemap_default">Lo stesso della Sitemap di default</string>
     <string name="car_error_sitemap_not_found">La Sitemap selezionata non è stata trovata sul server. Si prega di ricontrollare la selezione nelle impostazioni dell\'app.</string>
+    <string name="car_error_no_sitemaps">Nessuna Sitemaps trovata sul server</string>
     <string name="car_action_rollershutter_open">Aperto</string>
     <string name="car_action_rollershutter_close">Chiuso</string>
     <string name="car_action_rollershutter_stop">Ferma</string>
