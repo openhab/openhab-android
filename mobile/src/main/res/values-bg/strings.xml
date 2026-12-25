@@ -414,6 +414,7 @@
     <string name="item_update_success_message_stop">%s беше спряно</string>
     <string name="item_update_success_message_increase">%s беше увеличено</string>
     <string name="item_update_success_message_decrease">%s беше намалено</string>
+    <string name="item_update_success_message_play">%s свири</string>
     <string name="item_update_short_success_message_on">Включено</string>
     <string name="item_update_short_success_message_off">Изключено</string>
     <string name="item_update_short_success_message_stop">Спрян</string>
@@ -494,5 +495,6 @@
     <string name="tile_icon_switch">Превключвател</string>
     <string name="tile_icon_text">Текст</string>
     <string name="tile_icon_sofa">Диван</string>
+    <string name="tile_icon_lamp_outdoor">Външна лампа</string>
     <!-- Tile icon values -->
 </resources>
