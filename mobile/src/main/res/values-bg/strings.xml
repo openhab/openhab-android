@@ -65,10 +65,13 @@
     <!-- %1$s: Default Sitemap label -->
     <string name="settings_current_default_sitemap">Текущa сайткарта по подразбиране: %1$s</string>
     <string name="settings_wear_complication_group_all">Всички елементи</string>
+    <string name="settings_wear_complication_group_summary">Членове на %1$s</string>
     <string name="settings_wear_load_failed">Грешка при сваляне на данни от сървъра</string>
     <string name="settings_openhab_alt_connection">Дистанционно</string>
     <string name="settings_openhab_connection">Локално</string>
+    <string name="settings_ringtone">Мелодия</string>
     <string name="settings_ringtone_none">Няма</string>
+    <string name="settings_ringtone_on_external">Непозната мелодия на външна памет</string>
     <string name="settings_notification_vibration">Вибриране</string>
     <string name="settings_notification_vibration_off">Изключено</string>
     <string name="settings_notification_vibration_short">Кратка</string>
@@ -112,6 +115,7 @@
     <string name="device_control_subtitle_equipment">Оборудване</string>
     <string name="device_control_subtitle_location_equipment">Местоположение и оборудване</string>
     <string name="device_control_subtitle_item_name">Име на елемент</string>
+    <string name="device_control_group">Показва само членовете на група</string>
     <string name="device_control_group_not_set">Всички елементи за показани</string>
     <string name="screensaver_item">Показан елемент</string>
     <string name="screensaver_bright_screen">Светъл екран</string>
@@ -162,6 +166,7 @@
     <string name="error_http_code_404" tools:keep="@string/error_http_code_404">Не беше намерено (HTTP код %d)</string>
     <string name="error_http_code_414" tools:keep="@string/error_http_code_414">Адресът е прекалено дълъг. Използвай IP адрес или по-късо URL (HTTP код %d).</string>
     <!-- Nginx specific codes, but since it is the recommended reverse proxy, we should check for them: https://en.wikipedia.org/wiki/List_of_HTTP_status_codes#nginx -->
+    <string name="error_http_code_503" tools:keep="@string/error_http_code_503">openHAB сървърът е временно недостъпет (HTTP код %d)</string>
     <string name="error_http_code_507" tools:keep="@string/error_http_code_507">openHAB сървърът няма достатъчно свободно място (HTTP грешка %d)</string>
     <!-- Short error strings without hints how to fix it, e.g. for notification -->
     <string name="error_short_http_connection_failed">HTTP код %d</string>
@@ -212,8 +217,11 @@
     <string name="settings_background_tasks_permission_hint_pre_r">Тази функция изисква допълнителни права, за да работи. След като я включиш, ще бъдеш помолен да одобриш необходимите права.</string>
     <string name="settings_permission_denied">Някои функции са изключени поради липсващи разрешения</string>
     <string name="settings_background_tasks_permission_allow">Разреши</string>
+    <string name="settings_item_pref_item_name">Име на елемент</string>
     <string name="waiting_for_item_upload">Изчакване на мрежата да обнови елементите</string>
     <string name="item_upload_in_progress">Елементите се зареждат</string>
+    <string name="notification_channel_background">Задачи на заден фон</string>
+    <string name="notification_channel_background_error">Грешка в задача на заден фон</string>
     <string name="notification_channel_messages_default_severity">По подразбиране</string>
     <string name="notification_channel_group_messages">Съобщения</string>
     <string name="notification_tag_filter_all">Всичко</string>
@@ -355,11 +363,16 @@
     <string name="log_too_large_to_share">Протоколът е много дълг, за да бъде споделен. Моля изчисти протокола, възпроизведи грешката и отново сподели протокола.</string>
     <!-- Home screen shortcuts -->
     <!-- Content description for images -->
+    <string name="content_description_open_roller_shutter">Отвори щорите</string>
+    <string name="content_description_stop_roller_shutter">Спри щорите</string>
+    <string name="content_description_close_roller_shutter">Затвори щорите</string>
     <string name="content_description_color_up">Включи или задръж, за да увеличиш осветеността</string>
     <string name="content_description_color_down">Изключи или задръж, за да намалиш осветеността</string>
     <string name="content_description_open_number_picker">Отвори избора на цифри</string>
     <string name="content_description_video">Видео</string>
     <string name="content_description_open_openhab">Отвори openHAB</string>
+    <string name="content_description_increase_item_value">Увеличи стойността на елемента</string>
+    <string name="content_description_decrease_item_value">Намали стойността на елемента</string>
     <string name="swipe_to_refresh_description">Тази програма се обновява автоматично, обикновено не е необходимо да го правите ръчно</string>
     <string name="got_it">Разбрах!</string>
     <!-- Intro strings -->
@@ -381,6 +394,7 @@
     <string name="item_picker_blurb_command">Изпрати команда „%3$s“ до „%1$s“ (%2$s)</string>
     <!-- %1$s: Item label, %2$s: Item name, %3$s: State -->
     <string name="item_picker_blurb_update">Обнови „%1$s“ (%2$s) до „%3$s“</string>
+    <string name="item_picker_tasker_variable">Tasker променлива „%s“</string>
     <string name="item_picker_item_update">Обнови</string>
     <string name="item_picker_item_command">Команда</string>
     <string name="search">Търси</string>
@@ -409,8 +423,13 @@
     <string name="item_update_short_success_message_rewind">Превърта</string>
     <string name="item_update_error_no_connection">Няма връзка</string>
     <string name="create_home_screen_widget_no_command">Покажи текущото състояние</string>
+    <string name="analyse">Анализирай</string>
     <!-- Android TV -->
+    <string name="tv_setup_title">Настрой openHAB</string>
+    <string name="tv_setup_no_server_found">В мрежата не беше намерен openHAB сървър.</string>
     <string name="tv_setup_use_server">Използвай този сървър</string>
+    <string name="tv_setup_search_again">Търси отново</string>
+    <string name="tv_setup_enter_manually">Въведи ръчно сървър</string>
     <string name="tv_settings_server">Сървър</string>
     <string name="tv_settings_sitemap">Сайткарта</string>
     <string name="tv_loading">Зарежда се\u2026</string>
@@ -430,11 +449,14 @@
     <string name="widget_type_chart">Графика</string>
     <string name="widget_type_color">Цвят</string>
     <!-- Android Auto -->
+    <string name="car_action_rollershutter_open">Отвори</string>
+    <string name="car_action_rollershutter_close">Затвори</string>
     <string name="car_action_rollershutter_stop">Спри</string>
     <string name="car_action_player_play">Възпроизведи</string>
     <string name="car_action_player_pause">Почивка</string>
     <string name="car_error_retry_button">Опитай отново</string>
     <!-- Tiles -->
+    <string name="tile_item_picker_title">Избери елемент</string>
     <string name="tile_disabled">Изключено</string>
     <string name="tile_enable">Включи</string>
     <string name="tile_name">Име</string>
