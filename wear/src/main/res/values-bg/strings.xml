@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Setup -->
+    <string name="setup_title">Настрой openHAB</string>
     <!-- Errors -->
     <string name="error_connection_failed">Не мога да се свържа с %s</string>
+    <string name="error_http">Сървърът %s даде грешка</string>
     <string name="retry">Опитай отново</string>
     <string name="page_empty">Тази страница е празна</string>
     <!-- Settings -->
@@ -26,6 +28,9 @@
     <string name="color_brightness">Яркост</string>
     <string name="color_red">Червен</string>
     <string name="color_orange">Оранжев</string>
+    <string name="color_yellow">Жълто</string>
+    <string name="color_green">Зелено</string>
+    <string name="color_blue">Синьо</string>
     <!-- Tile -->
     <string name="tile_label">Сайткарта</string>
     <!-- Complication -->
