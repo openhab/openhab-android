@@ -94,3 +94,21 @@ jobs:
         with:
           name: App Bundle
           path: ${{steps.sign_aab.outputs.signedReleaseFile}}
+
+      # The version is read from the phone app's build.gradle, so it's already bumped here
+      - name: Build Wear OS App Bundle
+        run: bash gradlew :wear:bundleStableRelease
+
+      - name: Sign Wear OS App Bundle
+        id: sign_wear_aab
+        run: ci/sign-release.sh "wear/build/outputs/bundle/stableRelease"
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: "sign"
+
+      - uses: actions/upload-artifact@v7
+        name: Upload Wear OS App Bundle
+        with:
+          name: Wear OS App Bundle
+          path: ${{steps.sign_wear_aab.outputs.signedReleaseFile}}
