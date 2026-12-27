@@ -9,7 +9,7 @@
     <string name="phone_not_reachable">Phone not reachable</string>
 
     <!-- Errors -->
-    <string name="error_title">openHAB</string>
+    <string name="error_title" translatable="false">openHAB</string>
     <string name="error_connection_failed">Unable to connect to %s</string>
     <string name="error_certificate_not_trusted">The certificate of the server isn\'t trusted. Accept it in the openHAB app on your phone.</string>
     <string name="error_authentication_failed">Wrong username or password</string>
