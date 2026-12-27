@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 enTree = ET.parse('assets/store_descriptions/en-US/strings.xml')
 enRoot = enTree.getroot()
 
-emptyStringPattern = re.compile("^([ ]+)+$")
+emptyStringPattern = re.compile("^ +$")
 
 exitCode = 0
 
