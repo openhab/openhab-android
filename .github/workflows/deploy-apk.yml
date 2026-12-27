@@ -96,6 +96,27 @@ jobs:
           path: ${{steps.sign_aab.outputs.signedReleaseFile}}
 
       # The version is read from the phone app's build.gradle, so it's already bumped here
+      # Use the same flavor as the phone APK, as both apps need the same package id to communicate
+      - name: Build Wear OS APK
+        run: bash gradlew :wear:assemble${{ env.releaseFlavor }}Release
+
+      - name: Sign Wear OS APK
+        id: sign_wear_app
+        run: ci/sign-release.sh "wear/build/outputs/apk/${releaseFlavor,}/release"
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: "sign"
+          BUILD_TOOLS_VERSION: "34.0.0"
+
+      - uses: svenstaro/upload-release-action@v2
+        name: Upload Wear OS APK
+        with:
+          file: ${{steps.sign_wear_app.outputs.signedReleaseFile}}
+          asset_name: openhab-android-wear.apk
+          tag: ${{ github.ref }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build Wear OS App Bundle
         run: bash gradlew :wear:bundleStableRelease
 
