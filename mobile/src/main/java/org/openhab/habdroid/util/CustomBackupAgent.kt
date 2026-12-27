@@ -16,6 +16,7 @@ package org.openhab.habdroid.util
 import android.app.backup.BackupAgentHelper
 import android.util.Log
 import androidx.core.content.edit
+import org.openhab.habdroid.core.restore.RestoreCredentialsHelper
 
 // Used in manifest
 @Suppress("unused")
@@ -25,7 +26,9 @@ class CustomBackupAgent : BackupAgentHelper() {
         Log.d(TAG, "Restore finished")
         getPrefs().edit {
             putBoolean(PrefKeys.RECENTLY_RESTORED, true)
+            remove(PrefKeys.CREDENTIALS_RESTORED)
         }
+        RestoreCredentialsHelper.restoreBlocking(this)
     }
 
     companion object {

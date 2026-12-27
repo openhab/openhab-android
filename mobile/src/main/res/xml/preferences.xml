@@ -187,6 +187,13 @@
             android:entryValues="@array/screen_lock_values"
             android:icon="@drawable/ic_lock_outline_grey_24dp"
             app:singleLineTitle="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="restore_credentials_enabled"
+            android:title="@string/settings_restore_credentials"
+            android:summary="@string/settings_restore_credentials_summary"
+            android:widgetLayout="@layout/preference_material_switch"
+            app:singleLineTitle="false" />
         <Preference
             android:key="device_control"
             android:persistent="false"

@@ -45,6 +45,7 @@ import org.openhab.habdroid.R
 import org.openhab.habdroid.background.tiles.AbstractTileService
 import org.openhab.habdroid.background.tiles.getTileData
 import org.openhab.habdroid.core.CloudMessagingHelper
+import org.openhab.habdroid.core.restore.RestoreCredentialsHelper
 import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.ServerProperties
 import org.openhab.habdroid.ui.AbstractBaseActivity
@@ -214,6 +215,10 @@ class MainSettingsFragment : AbstractSettingsFragment() {
 
         if (!prefs.isTaskerPluginEnabled() && !isAutomationAppInstalled()) {
             preferenceScreen.removePreferenceRecursively(PrefKeys.TASKER_PLUGIN_ENABLED)
+        }
+
+        if (!RestoreCredentialsHelper.isSupported(requireContext())) {
+            preferenceScreen.removePreferenceRecursively(PrefKeys.RESTORE_CREDENTIALS_ENABLED)
         }
 
         if (CrashReportingHelper.canBeDisabledByUser()) {

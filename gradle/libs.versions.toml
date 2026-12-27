@@ -27,6 +27,7 @@ androidx-biometric = "1.1.0"
 androidx-lifecycle = "2.11.0"
 androidx-webkit = "1.15.0" # Newer versions need min API 24 - TODO: update when bumping min SDK
 androidx-work-manager = "2.11.2"
+androidx-credentials = "1.6.0"
 androidx-compose-bom = "2026.09.00"
 androidx-tv-material = "1.1.0"
 androidx-navigation-compose = "2.9.8" # Newer versions need min API 24 - TODO: update when bumping min SDK
@@ -100,6 +101,8 @@ androidx-swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefre
 androidx-preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "androidx-preference-ktx" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work-manager" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
 androidx-work-gcm = { module = "androidx.work:work-gcm", version.ref = "androidx-work-manager" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "androidx-media3" }
 androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "androidx-media3" }
