@@ -1,0 +1,5 @@
+## What's Changed
+* Build Wear OS app bundle on release by @mueller-ma in https://github.com/openhab/openhab-android/pull/4144
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.18-beta...3.22.19-beta
