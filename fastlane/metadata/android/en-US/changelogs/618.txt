@@ -1,0 +1,5 @@
+## What's Changed
+* New Crowdin updates by @mueller-ma in https://github.com/openhab/openhab-android/pull/4140
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.17-beta...3.22.18-beta
