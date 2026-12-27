@@ -51,7 +51,11 @@ class IntroActivity :
             Log.d(TAG, "Show restore intro")
             addSlide(
                 R.string.intro_welcome_back,
-                R.string.intro_app_restored,
+                if (getPrefs().getBoolean(PrefKeys.CREDENTIALS_RESTORED, false)) {
+                    R.string.intro_app_restored_with_credentials
+                } else {
+                    R.string.intro_app_restored
+                },
                 R.drawable.ic_openhab_appicon_340dp
             )
         } else {
@@ -132,6 +136,7 @@ class IntroActivity :
         getPrefs().edit {
             putBoolean(PrefKeys.FIRST_START, false)
             putBoolean(PrefKeys.RECENTLY_RESTORED, false)
+            remove(PrefKeys.CREDENTIALS_RESTORED)
         }
         super.finish()
     }

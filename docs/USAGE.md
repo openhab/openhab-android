@@ -339,6 +339,17 @@ Features that don't support multiple servers, i.e. use the primary server:
 * Send device information to openHAB
 * Tasker plugin
 
+## Moving to a new device
+
+If the settings are restored from a backup or directly from your old device, the usernames, passwords and API tokens of your servers are transferred as well.
+They are stored in a restore key of Google Play services and are only backed up to the cloud with end-to-end encryption.
+This requires Android 9 or newer and up-to-date Google Play services on both devices.
+
+You can disable this in the settings by turning off "Transfer credentials to new devices".
+
+SSL client certificates aren't transferred and must be installed again on the new device.
+The FOSS version doesn't transfer credentials.
+
 ## Help and Technical Details
 
 Please refer to the [openhab-android project on GitHub](https://github.com/openhab/openhab-android) for more details.

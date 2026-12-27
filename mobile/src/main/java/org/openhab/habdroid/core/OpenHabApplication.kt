@@ -37,6 +37,7 @@ import org.openhab.habdroid.R
 import org.openhab.habdroid.background.BackgroundTasksManager
 import org.openhab.habdroid.core.connection.ConnectionFactory
 import org.openhab.habdroid.core.connection.ConnectionManagerHelper
+import org.openhab.habdroid.core.restore.RestoreCredentialsHelper
 import org.openhab.habdroid.core.wear.WearHelper
 import org.openhab.habdroid.ui.WebViewManager
 import org.openhab.habdroid.util.CrashReportingHelper
@@ -49,13 +50,7 @@ class OpenHabApplication : Application() {
         fun onDataUsagePolicyChanged()
     }
 
-    val secretPrefs: SharedPreferences by lazy {
-        EncryptedSharedPreferences(
-            context = this,
-            fileName = "secret_shared_prefs_encrypted",
-            masterKey = MasterKey(this)
-        )
-    }
+    val secretPrefs: SharedPreferences by lazy { openSecretPrefs(this) }
 
     val connectionFactory: ConnectionFactory by lazy {
         ConnectionFactory(this, getPrefs(), secretPrefs, ConnectionManagerHelper.create(this))
@@ -94,6 +89,7 @@ class OpenHabApplication : Application() {
         connectionFactory.start()
         webViewManager.start()
         WearHelper.start(this)
+        RestoreCredentialsHelper.start(this)
 
         dataSaverChangeListener.let { listener ->
             registerExportedReceiver(
@@ -213,6 +209,16 @@ class OpenHabApplication : Application() {
 
     companion object {
         private val TAG = OpenHabApplication::class.java.simpleName
+
+        /**
+         * Only use this when there's no [OpenHabApplication] instance, e.g. while a backup is being restored.
+         * Otherwise use [secretPrefs].
+         */
+        fun openSecretPrefs(context: Context): SharedPreferences = EncryptedSharedPreferences(
+            context = context,
+            fileName = "secret_shared_prefs_encrypted",
+            masterKey = MasterKey(context)
+        )
 
         const val DATA_ACCESS_TAG_SEND_DEV_INFO = "SEND_DEV_INFO"
         const val DATA_ACCESS_TAG_SELECT_SERVER_WIFI = "SELECT_SERVER_WIFI"

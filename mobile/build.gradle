@@ -154,6 +154,8 @@ dependencies {
     implementation libs.google.material
 
     fullImplementation libs.androidx.work.gcm
+    fullImplementation libs.androidx.credentials
+    fullImplementation libs.androidx.credentials.play.services.auth
 
     implementation libs.encrypted.prefs.ktx
 
