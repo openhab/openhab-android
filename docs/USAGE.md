@@ -308,6 +308,21 @@ The icon in the tiles is based on the semantic class of the Item.
 You can configure the page that is opened when you long-press a tile.
 Create an "Android App: Device Controls" metadata on an Item with a link without the host to a Sitemap (e.g. `/basicui/app?w=0202&sitemap=demo`) or MainUI (e.g. `/locations`).
 
+### Webview widget with automatic height
+
+The height of a `Webview` widget in a Sitemap is set with its `height` parameter (in rows).
+A page you host yourself can instead ask the app to fit the widget to its content: add
+
+```html
+<meta name="openhab-webview-height" content="auto">
+```
+
+to the `<head>` of the page. The app then follows the height of the page (also when it changes, e.g. when a section is collapsed) up to four times the long side of the screen, or the `height` of the widget if that is larger. The `height` parameter stays as the initial height.
+Pages without this tag are not affected.
+
+When the mode is active the app sets the attribute `data-openhab-webview-height="auto"` on the `<html>` element and dispatches a `openhab-webview-height` event on `window`. A page can use this to stop stretching itself to the height of the frame (e.g. `html { height: 100% }`), which would otherwise keep the measured height from shrinking. Content that is positioned `absolute` or `fixed` is not counted.
+This needs a WebView with support for web message listeners; otherwise the height is not adjusted.
+
 ### UI command Item
 
 Similar to the [UI command Item in Main UI](https://next.openhab.org/docs/mainui/about.html#ui-command-item) you can use a `String` Item to control the Sitemaps.

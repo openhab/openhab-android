@@ -43,7 +43,7 @@ fun SwipeRefreshLayout.applyColors() {
     setColorSchemeColors(*colors)
 }
 
-fun WebView.setUpForConnection(connection: Connection) {
+fun WebView.setUpForConnection(connection: Connection, onRealPageFinished: (() -> Unit)? = null) {
     with(settings) {
         domStorageEnabled = true
         @SuppressLint("SetJavaScriptEnabled")
@@ -51,7 +51,7 @@ fun WebView.setUpForConnection(connection: Connection) {
         mixedContentMode = MIXED_CONTENT_COMPATIBILITY_MODE
     }
 
-    webViewClient = ConnectionWebViewClient(connection)
+    webViewClient = ConnectionWebViewClient(connection).also { it.onRealPageFinished = onRealPageFinished }
 }
 
 fun ImageView.setupHelpIcon(url: String, contentDescriptionRes: Int) {
