@@ -330,12 +330,17 @@ Features that support multiple servers:
 * Show a list of recent notifications
 * Sitemap shortcuts on the home screen
 * Shortcuts for HABPanel, notifications and voice command
+* Push notifications (requires an openHAB Cloud version that sends the user id along with notifications;
+  otherwise notifications are assumed to come from the primary server).
+  Tapping a notification switches to the server it came from, also if that's the primary server, and actions are sent to that server.
+  Removing a server or changing its openHAB Cloud login doesn't unregister the device from the old login:
+  its notifications keep arriving and are assumed to come from the primary server.
+  Remove the device in the openHAB Cloud settings of that login to stop them.
 
 Features that don't support multiple servers, i.e. use the primary server:
 * Item widgets on the home screen
 * Quick tiles
 * NFC tags
-* Push notifications
 * Send device information to openHAB
 * Tasker plugin
 

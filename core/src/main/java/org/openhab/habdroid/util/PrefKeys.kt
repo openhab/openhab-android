@@ -43,6 +43,7 @@ object PrefKeys {
     const val WEAR_TILE_SITEMAP_NAME_PREFIX = "wear_tile_sitemap_name_"
     const val WEAR_TILE_SITEMAP_LABEL_PREFIX = "wear_tile_sitemap_label_"
     const val WEAR_COMPLICATION_GROUP_PREFIX = "wear_complication_group_"
+    const val CLOUD_USER_ID_PREFIX = "cloud_user_id_"
     const val CLEAR_DEFAULT_SITEMAP = "clear_default_sitemap"
 
     fun buildServerKey(id: Int, prefix: String) = "$prefix$id"

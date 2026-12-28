@@ -44,6 +44,9 @@ object CloudMessagingHelper {
     fun onPrimaryConnectionUpdated(context: Context, connection: CloudConnection?) {}
 
     @Suppress("UNUSED_PARAMETER")
+    fun onServerConfigurationChanged(context: Context, serverId: Int) {}
+
+    @Suppress("UNUSED_PARAMETER")
     fun onNotificationSelected(context: Context, intent: Intent) {}
 
     fun isPollingBuild() = true
