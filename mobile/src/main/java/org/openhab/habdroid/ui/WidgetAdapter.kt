@@ -1841,19 +1841,34 @@ class WidgetAdapter(
             }
         }
 
+        private var loadedUrl: String? = null
+
+        override fun onRecycled() {
+            super.onRecycled()
+            loadedUrl = null
+        }
+
         @SuppressLint("SetJavaScriptEnabled")
         override fun bindAfterDataSaverCheck(widget: Widget) {
             val url = widget.url?.let {
                 connection.httpClient.buildUrl(it)
-            }
+            }?.toString()
             binding.webview.apply {
                 adjustForWidgetHeight(widget, 0)
-                loadUrl(ConnectionWebViewClient.EMPTY_PAGE)
+                val action = WebViewLoadAction.decide(loadedUrl, url, this.url)
+                if (action == WebViewLoadAction.EMPTY_THEN_LOAD) {
+                    loadUrl(ConnectionWebViewClient.EMPTY_PAGE)
+                }
 
                 if (url != null) {
                     setUpForConnection(connection)
-                    loadUrl(url.toString())
+                    if (action == WebViewLoadAction.RELOAD) {
+                        reload()
+                    } else {
+                        loadUrl(url)
+                    }
                 }
+                loadedUrl = url
             }
         }
     }
