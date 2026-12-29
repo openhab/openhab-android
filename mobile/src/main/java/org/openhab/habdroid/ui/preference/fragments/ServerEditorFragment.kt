@@ -13,6 +13,7 @@
 
 package org.openhab.habdroid.ui.preference.fragments
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -32,7 +33,12 @@ import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.work.WorkManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONException
@@ -51,6 +57,7 @@ import org.openhab.habdroid.ui.preference.widgets.SslClientCertificatePreference
 import org.openhab.habdroid.ui.preference.widgets.WifiSsidInputPreference
 import org.openhab.habdroid.util.HttpClient
 import org.openhab.habdroid.util.PrefKeys
+import org.openhab.habdroid.util.TvPairing
 import org.openhab.habdroid.util.getConfiguredServerIds
 import org.openhab.habdroid.util.getConnectionFactory
 import org.openhab.habdroid.util.getPreference
@@ -70,6 +77,9 @@ class ServerEditorFragment :
     private lateinit var config: ServerConfiguration
     private lateinit var initialConfig: ServerConfiguration
     private var markAsPrimary = false
+    private val scanTvCodeLauncher = registerForActivityResult(ScanContract()) { result ->
+        result.contents?.let { content -> onTvCodeScanned(content) }
+    }
 
     override val titleResId: Int get() = R.string.settings_edit_server
 
@@ -305,6 +315,22 @@ class ServerEditorFragment :
             true
         }
 
+        val setUpTvPref = getPreference("set_up_tv")
+        setUpTvPref.isVisible = requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        setUpTvPref.setOnPreferenceClickListener {
+            if (config.localPath == null && config.remotePath == null) {
+                parentActivity.showSnackbar(SNACKBAR_TAG_SET_UP_TV, R.string.settings_set_up_tv_no_connection)
+            } else {
+                val options = ScanOptions()
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(getString(R.string.settings_set_up_tv_scan_prompt))
+                    .setBeepEnabled(false)
+                    .setOrientationLocked(false)
+                scanTvCodeLauncher.launch(options)
+            }
+            true
+        }
+
         val advancedPrefs = getPreference("advanced_prefs")
         advancedPrefs.setOnPreferenceClickListener {
             advancedPrefs.isVisible = false
@@ -312,6 +338,26 @@ class ServerEditorFragment :
             wifiSsidPref.isVisible = true
             frontailUrlPref.isVisible = true
             false
+        }
+    }
+
+    private fun onTvCodeScanned(content: String) {
+        val invitation = TvPairing.Invitation.parse(content)
+        // The TV is in the local network, so prefer the local connection
+        val path = config.localPath ?: config.remotePath
+        if (invitation == null || path == null) {
+            parentActivity.showSnackbar(SNACKBAR_TAG_SET_UP_TV, R.string.settings_set_up_tv_invalid_code)
+            return
+        }
+        lifecycleScope.launch {
+            val message = try {
+                withContext(Dispatchers.IO) { TvPairing.send(invitation, path) }
+                R.string.settings_set_up_tv_success
+            } catch (e: IOException) {
+                Log.d(TAG, "Failed to send server to TV", e)
+                R.string.settings_set_up_tv_failure
+            }
+            parentActivity.showSnackbar(SNACKBAR_TAG_SET_UP_TV, message)
         }
     }
 
@@ -533,6 +579,7 @@ class ServerEditorFragment :
         private const val PREF_WEAR_TILE_SITEMAP = "wear_tile_sitemap"
         private const val PREF_WEAR_COMPLICATION_GROUP = "wear_complication_group"
         private const val SNACKBAR_TAG_WEAR_LOAD_FAILED = "wear_load_failed"
+        private const val SNACKBAR_TAG_SET_UP_TV = "setUpTv"
 
         fun newInstance(config: ServerConfiguration): ServerEditorFragment {
             val f = ServerEditorFragment()

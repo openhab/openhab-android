@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,31 +55,35 @@ import org.openhab.habdroid.ui.tv.TvSetupViewModel.DiscoveryState
 fun TvSetupScreen(onSavePath: (ServerPath) -> Unit, viewModel: TvSetupViewModel = viewModel()) {
     var manualEntry by rememberSaveable { mutableStateOf(false) }
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 96.dp, vertical = 48.dp),
-        verticalArrangement = Arrangement.Center
+        horizontalArrangement = Arrangement.spacedBy(48.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.tv_setup_title),
-            style = MaterialTheme.typography.displaySmall
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        if (manualEntry) {
-            ManualServerEntry(
-                onSave = { url, userName, password -> onSavePath(ServerPath(url, userName, password)) },
-                onCancel = { manualEntry = false }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.tv_setup_title),
+                style = MaterialTheme.typography.displaySmall
             )
-        } else {
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            ServerDiscovery(
-                state = state,
-                onUseServer = { url -> onSavePath(ServerPath(url, null, null)) },
-                onSearchAgain = viewModel::discover,
-                onEnterManually = { manualEntry = true }
-            )
+            Spacer(modifier = Modifier.height(32.dp))
+            if (manualEntry) {
+                ManualServerEntry(
+                    onSave = { url, userName, password -> onSavePath(ServerPath(url, userName, password)) },
+                    onCancel = { manualEntry = false }
+                )
+            } else {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                ServerDiscovery(
+                    state = state,
+                    onUseServer = { url -> onSavePath(ServerPath(url, null, null)) },
+                    onSearchAgain = viewModel::discover,
+                    onEnterManually = { manualEntry = true }
+                )
+            }
         }
+        TvPairingCode(onReceived = onSavePath)
     }
 }
 
@@ -148,7 +152,7 @@ private fun ManualServerEntry(onSave: (String, String?, String?) -> Unit, onCanc
     val urlFocus = remember { FocusRequester() }
 
     Column(
-        modifier = Modifier.width(640.dp),
+        modifier = Modifier.widthIn(max = 640.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TvTextField(

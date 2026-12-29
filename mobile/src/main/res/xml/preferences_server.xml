@@ -40,6 +40,13 @@
         android:title="@string/settings_server_primary_title"
         app:singleLineTitle="false" />
     <Preference
+        android:key="set_up_tv"
+        android:persistent="false"
+        android:icon="@drawable/ic_tv_outline_grey_24dp"
+        android:title="@string/settings_set_up_tv"
+        android:summary="@string/settings_set_up_tv_summary"
+        app:singleLineTitle="false" />
+    <Preference
         android:clickable="true"
         app:isPreferenceVisible="true"
         android:key="advanced_prefs"

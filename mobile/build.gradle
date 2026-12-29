@@ -118,6 +118,7 @@ android {
 unMock {
     keepStartingWith "libcore."
     keepStartingWith "android.net.Uri"
+    keepStartingWith "android.util.Base64"
     keepAndRename "java.nio.charset.Charsets" to "xjava.nio.charset.Charsets"
 }
 
@@ -189,6 +190,8 @@ dependencies {
     implementation libs.androidx.navigation.compose
     implementation libs.androidx.lifecycle.viewmodel.compose
     implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.zxing.core
+    implementation libs.zxing.android.embedded
 
     fullImplementation libs.play.services.maps
     fossImplementation libs.osmdroid.android

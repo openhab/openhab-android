@@ -14,6 +14,7 @@ package org.openhab.habdroid.ui.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -87,60 +88,65 @@ fun TvSettingsScreen(
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            TvTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = stringResource(R.string.tv_settings_server),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done
-                ),
-                onEditingFinished = saveServer,
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .focusRequester(firstItemFocus)
-            )
-            TvTextField(
-                value = userName,
-                onValueChange = { userName = it },
-                label = stringResource(R.string.settings_openhab_username),
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Done
-                ),
-                onEditingFinished = saveServer,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            TvTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = stringResource(R.string.settings_openhab_password),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                visualTransformation = PasswordVisualTransformation(),
-                onEditingFinished = saveServer,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            ListItem(
-                selected = false,
-                onClick = { showSitemapDialog = true },
-                headlineContent = {
-                    Text(stringResource(R.string.tv_settings_sitemap))
-                },
-                supportingContent = {
-                    Text(config?.defaultSitemap?.label ?: stringResource(R.string.tv_no_sitemap_selected))
-                }
-            )
-            ListItem(
-                selected = false,
-                onClick = onOpenAbout,
-                headlineContent = { Text(stringResource(R.string.about_title)) }
-            )
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                TvTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = stringResource(R.string.tv_settings_server),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    ),
+                    onEditingFinished = saveServer,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .focusRequester(firstItemFocus)
+                )
+                TvTextField(
+                    value = userName,
+                    onValueChange = { userName = it },
+                    label = stringResource(R.string.settings_openhab_username),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Done
+                    ),
+                    onEditingFinished = saveServer,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                TvTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = stringResource(R.string.settings_openhab_password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    visualTransformation = PasswordVisualTransformation(),
+                    onEditingFinished = saveServer,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                ListItem(
+                    selected = false,
+                    onClick = { showSitemapDialog = true },
+                    headlineContent = {
+                        Text(stringResource(R.string.tv_settings_sitemap))
+                    },
+                    supportingContent = {
+                        Text(config?.defaultSitemap?.label ?: stringResource(R.string.tv_no_sitemap_selected))
+                    }
+                )
+                ListItem(
+                    selected = false,
+                    onClick = onOpenAbout,
+                    headlineContent = { Text(stringResource(R.string.about_title)) }
+                )
+            }
+            TvPairingCode(onReceived = onSavePath, modifier = Modifier.padding(end = 16.dp))
         }
     }
 
