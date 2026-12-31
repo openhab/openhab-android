@@ -15,6 +15,7 @@ package org.openhab.habdroid.ui
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
@@ -26,6 +27,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.CallSuper
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
@@ -79,6 +81,16 @@ abstract class AbstractBaseActivity :
     protected var lastSnackbar: Snackbar? = null
         private set
     private var snackbarQueue = mutableListOf<Snackbar>()
+    private var showedNotificationPermissionRationale = false
+    private val notificationPermissionCallback =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            // If there's neither a rationale to show before nor after the request, Android didn't ask the user,
+            // because the permission has been denied before.
+            if (!isGranted && !showedNotificationPermissionRationale && !shouldShowNotificationPermissionRationale()) {
+                Log.d(TAG, "Notification permission can't be requested, open system settings")
+                openNotificationSettings()
+            }
+        }
 
     var appBarShown = true
         set(value) {
@@ -363,6 +375,36 @@ abstract class AbstractBaseActivity :
         } else {
             Log.d(TAG, "Request ${permissionsToRequest.contentToString()} permission")
             launcher.launch(permissionsToRequest)
+        }
+    }
+
+    fun isNotificationPermissionMissing() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !hasPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+
+    /**
+     * Requests the permission to post notifications. Opens the system settings if Android doesn't allow
+     * requesting the permission anymore.
+     */
+    fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isNotificationPermissionMissing()) {
+            showedNotificationPermissionRationale = shouldShowNotificationPermissionRationale()
+            notificationPermissionCallback.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun shouldShowNotificationPermissionRationale() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun openNotificationSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return
+        }
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.e(TAG, "Unable to open notification settings", e)
         }
     }
 

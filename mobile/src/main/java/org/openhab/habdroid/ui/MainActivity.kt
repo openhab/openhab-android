@@ -171,6 +171,7 @@ class MainActivity : AbstractBaseActivity() {
     lateinit var viewPool: RecyclerView.RecycledViewPool
         private set
     private var sitemapSelectionDialog: AlertDialog? = null
+    private var notificationPermissionDialog: AlertDialog? = null
     var connection: Connection? = null
         private set
     private var connectionServerId: Int? = null
@@ -435,6 +436,8 @@ class MainActivity : AbstractBaseActivity() {
         if (sitemapSelectionDialog?.isShowing == true) {
             sitemapSelectionDialog?.dismiss()
         }
+        notificationPermissionDialog?.dismiss()
+        notificationPermissionDialog = null
         propsRequestJob?.cancel()
         notificationPollingJob?.cancel()
     }
@@ -1672,7 +1675,54 @@ class MainActivity : AbstractBaseActivity() {
         }
     }
 
+    private fun showMissingNotificationPermissionWarningIfNeeded() {
+        if (!isNotificationPermissionMissing()) {
+            hideSnackbar(SNACKBAR_TAG_MISSING_NOTIFICATION_PERMISSION)
+            // Show the warning again in case the permission is revoked later
+            if (prefs.getBoolean(PrefKeys.NOTIFICATION_PERMISSION_IGNORED, false)) {
+                prefs.edit {
+                    remove(PrefKeys.NOTIFICATION_PERMISSION_IGNORED)
+                }
+            }
+            return
+        }
+
+        if (prefs.getBoolean(PrefKeys.NOTIFICATION_PERMISSION_IGNORED, false) ||
+            notificationPermissionDialog?.isShowing == true
+        ) {
+            return
+        }
+
+        showSnackbar(
+            SNACKBAR_TAG_MISSING_NOTIFICATION_PERMISSION,
+            R.string.notification_permission_missing,
+            Snackbar.LENGTH_LONG,
+            R.string.notification_permission_details
+        ) {
+            showNotificationPermissionDialog()
+        }
+    }
+
+    private fun showNotificationPermissionDialog() {
+        notificationPermissionDialog?.dismiss()
+        notificationPermissionDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notification_permission_missing)
+            .setMessage(R.string.notification_permission_explanation)
+            .setPositiveButton(R.string.settings_background_tasks_permission_allow) { _, _ ->
+                requestNotificationPermission()
+            }
+            .setNegativeButton(R.string.notification_permission_ignore) { _, _ ->
+                prefs.edit {
+                    putBoolean(PrefKeys.NOTIFICATION_PERMISSION_IGNORED, true)
+                }
+            }
+            .show()
+    }
+
     private fun showMissingPermissionsWarningIfNeeded() {
+        // Queue this one first, as the warning for background tasks is shown until it's dismissed
+        showMissingNotificationPermissionWarningIfNeeded()
+
         val missingPermissions = BackgroundTasksManager.KNOWN_KEYS
             .filter { entry ->
                 val requiredPermissions = BackgroundTasksManager.getRequiredPermissionsForTask(entry)
@@ -1685,16 +1735,6 @@ class MainActivity : AbstractBaseActivity() {
             .toSet()
             .filter { !hasPermissions(arrayOf(it)) }
             .toMutableList()
-
-        val length = if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !hasPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
-        ) {
-            missingPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
-            Snackbar.LENGTH_LONG
-        } else {
-            Snackbar.LENGTH_INDEFINITE
-        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
             missingPermissions.contains(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
@@ -1726,7 +1766,7 @@ class MainActivity : AbstractBaseActivity() {
             showSnackbar(
                 SNACKBAR_TAG_MISSING_PERMISSIONS,
                 R.string.settings_permission_denied,
-                length,
+                Snackbar.LENGTH_INDEFINITE,
                 R.string.settings_background_tasks_permission_allow
             ) {
                 requestPermissionsIfRequired(missingPermissions.toTypedArray(), permissionRequestNoActionCallback)
@@ -1911,6 +1951,7 @@ class MainActivity : AbstractBaseActivity() {
         const val SNACKBAR_TAG_NO_VOICE_RECOGNITION_INSTALLED = "noVoiceRecognitionInstalled"
         const val SNACKBAR_TAG_NO_MANUAL_REFRESH_REQUIRED = "noManualRefreshRequired"
         const val SNACKBAR_TAG_MISSING_PERMISSIONS = "missingPermissions"
+        const val SNACKBAR_TAG_MISSING_NOTIFICATION_PERMISSION = "missingNotificationPermission"
         const val SNACKBAR_TAG_BG_TASKS_MISSING_PERMISSION_LOCATION = "bgTasksMissingPermissionLocation"
         const val SNACKBAR_TAG_SSE_ERROR = "sseError"
         const val SNACKBAR_TAG_SHORTCUT_INFO = "shortcutInfo"

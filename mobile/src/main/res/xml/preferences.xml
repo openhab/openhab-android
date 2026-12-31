@@ -129,6 +129,14 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/app_notifications">
         <Preference
+            android:key="notification_permission"
+            android:persistent="false"
+            android:title="@string/notification_permission_missing"
+            android:summary="@string/notification_permission_settings_summary"
+            android:icon="@drawable/ic_bell_off_outline_grey_24dp"
+            app:isPreferenceVisible="false"
+            app:singleLineTitle="false" />
+        <Preference
             android:enabled="false"
             android:selectable="false"
             android:key="notification_status"

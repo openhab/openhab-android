@@ -112,6 +112,13 @@ class MainSettingsFragment : AbstractSettingsFragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Also called after the permission dialog has been closed
+        getPreference(PrefKeys.NOTIFICATION_PERMISSION_HINT).isVisible =
+            parentActivity.isNotificationPermissionMissing()
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
         // Populate server prefs here, so they don't get animated.
@@ -174,6 +181,11 @@ class MainSettingsFragment : AbstractSettingsFragment() {
             parentActivity.launch(Dispatchers.Main) {
                 updateNotificationStatusSummaries()
             }
+            true
+        }
+
+        getPreference(PrefKeys.NOTIFICATION_PERMISSION_HINT).setOnPreferenceClickListener {
+            parentActivity.requestNotificationPermission()
             true
         }
 
