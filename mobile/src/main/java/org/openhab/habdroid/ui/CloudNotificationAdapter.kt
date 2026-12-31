@@ -59,6 +59,7 @@ class CloudNotificationAdapter(
     // Many notifications can have the same attachment URL, so load each one only once
     private val sharedImageLoads = mutableMapOf<String, Deferred<Bitmap?>>()
 
+    /** Tag to show, [FILTER_UNTAGGED] for notifications without tag or null for all notifications */
     var currentTagFilter: String?
         get() = selectedTag
         set(value) {
@@ -97,6 +98,8 @@ class CloudNotificationAdapter(
         .sortedByDescending { it.value }
         .map { it.key to it.value }
 
+    fun getUntaggedCount(): Int = collapsedNotifications.count { it.notification.tag.isNullOrEmpty() }
+
     fun findPositionForId(id: String): Int = displayItems.indexOfFirst { item ->
         item is AdapterItem.NotificationEntry && item.notification.id.persistedId == id
     }
@@ -132,7 +135,7 @@ class CloudNotificationAdapter(
         val filtered = if (selectedTag == null) {
             collapsedNotifications
         } else {
-            collapsedNotifications.filter { it.notification.tag == selectedTag }
+            collapsedNotifications.filter { it.notification.tag.orEmpty() == selectedTag }
         }
         var lastDayKey = -1L
         val cal = Calendar.getInstance()
@@ -371,6 +374,8 @@ class CloudNotificationAdapter(
     }
 
     companion object {
+        const val FILTER_UNTAGGED = ""
+
         private val TAG = CloudNotificationAdapter::class.java.simpleName
         private const val VIEW_TYPE_NOTIFICATION = 0
         private const val VIEW_TYPE_HEADER = 1

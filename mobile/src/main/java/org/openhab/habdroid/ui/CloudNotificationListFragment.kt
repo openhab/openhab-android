@@ -188,7 +188,12 @@ class CloudNotificationListFragment : Fragment() {
         val group = binding.tagFilterGroup
         group.setOnCheckedStateChangeListener(null)
         group.removeAllViews()
-        if (tagCounts.none { (tagName, _) -> tagName == adapter.currentTagFilter }) {
+        val untaggedCount = adapter.getUntaggedCount()
+        val isFilterAvailable = when (val filter = adapter.currentTagFilter) {
+            CloudNotificationAdapter.FILTER_UNTAGGED -> tagCounts.isNotEmpty() && untaggedCount > 0
+            else -> tagCounts.any { (tagName, _) -> tagName == filter }
+        }
+        if (!isFilterAvailable) {
             adapter.currentTagFilter = null
         }
         if (tagCounts.isEmpty()) {
@@ -208,6 +213,20 @@ class CloudNotificationListFragment : Fragment() {
             tag = null
         }
         group.addView(allChip)
+        if (untaggedCount > 0) {
+            val untaggedChip = Chip(ctx).apply {
+                id = View.generateViewId()
+                text = getString(
+                    R.string.notification_tag_filter_chip,
+                    getString(R.string.notification_tag_filter_untagged),
+                    untaggedCount
+                )
+                isCheckable = true
+                isChecked = activeTag == CloudNotificationAdapter.FILTER_UNTAGGED
+                tag = CloudNotificationAdapter.FILTER_UNTAGGED
+            }
+            group.addView(untaggedChip)
+        }
         for ((tagName, count) in tagCounts) {
             val chip = Chip(ctx).apply {
                 id = View.generateViewId()
