@@ -1,0 +1,7 @@
+## What's Changed
+* Skip saving the web view state when it is too large by @mueller-ma in https://github.com/openhab/openhab-android/pull/4150
+* Fix empty Wear OS tile with one or two widgets by @mueller-ma in https://github.com/openhab/openhab-android/pull/4154
+* Add filter for notifications without tag by @mueller-ma in https://github.com/openhab/openhab-android/pull/4152
+
+
+**Full Changelog**: https://github.com/openhab/openhab-android/compare/3.22.19-beta...3.22.20-beta
