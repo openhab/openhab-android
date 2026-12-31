@@ -89,6 +89,7 @@ object PrefKeys {
     const val DEVICE_CONTROL_GROUP = "device_control_group"
     const val DATA_SAVER = "data_saver"
     const val CRASH_REPORTING = "crash_reporting"
+    const val MAIN_UI_BRIDGE = "main_ui_bridge"
     const val DEBUG_MESSAGES = "default_openhab_debug_messages"
     const val LOG = "default_openhab_log"
 

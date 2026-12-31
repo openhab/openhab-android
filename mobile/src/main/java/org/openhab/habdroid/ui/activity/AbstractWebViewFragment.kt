@@ -15,6 +15,7 @@ package org.openhab.habdroid.ui.activity
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -85,12 +86,14 @@ abstract class AbstractWebViewFragment :
     private val job = Job()
     override val coroutineContext: CoroutineContext get() = Dispatchers.Main + job
     private var binding: FragmentWebviewBinding? = null
-    private val webView get() = binding?.webview
+    protected val webView get() = binding?.webview
     private var callback: ParentCallback? = null
-    private val mainActivity get() = context as MainActivity?
+    private var holdingPage = false
+    private val showHeldPage = Runnable { showPage() }
+    protected val mainActivity get() = context as MainActivity?
     val isStackRoot get() = arguments?.getBoolean(KEY_IS_STACK_ROOT) == true
     var title: String? = null
-        private set
+        protected set
     var wantsActionBar = true
         private set
     val currentSubpage: String?
@@ -160,7 +163,7 @@ abstract class AbstractWebViewFragment :
                     if (newConnection != null && newConnection != usedConnection) {
                         // Stay on the current page if only the connection to the same server changed
                         val sameServer = loadedServerId == requireContext().getPrefs().getActiveServerId()
-                        loadWebsite(currentSubpage.takeIf { sameServer } ?: urlToLoad)
+                        loadWebsite(currentSubpage?.takeIf { sameServer }?.let(::urlForRestoredState) ?: urlToLoad)
                     }
                 }
             }
@@ -186,7 +189,11 @@ abstract class AbstractWebViewFragment :
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     Log.d(TAG, "progressCallback: progress = $newProgress")
-                    if (newProgress == 100) {
+                    if (newProgress == 100 && holdingPage) {
+                        // A page that never says it's ready is shown anyway
+                        removeCallbacks(showHeldPage)
+                        postDelayed(showHeldPage, HELD_PAGE_TIMEOUT_MS)
+                    } else if (newProgress == 100) {
                         updateViewVisibility(null, null)
                     } else {
                         updateViewVisibility(null, newProgress)
@@ -238,7 +245,7 @@ abstract class AbstractWebViewFragment :
                 val savedUrl = savedInstanceState.getString(KEY_CURRENT_URL, urlToLoad)
                 Log.d(TAG, "Load website from savedInstanceState: $savedUrl")
                 webView?.restoreState(savedInstanceState)
-                loadWebsite(savedUrl)
+                loadWebsite(urlForRestoredState(savedUrl))
             }
 
             subpage != null && subpage.startsWith("/") -> {
@@ -255,6 +262,7 @@ abstract class AbstractWebViewFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        webView?.removeCallbacks(showHeldPage)
         webView?.destroy()
         binding = null
     }
@@ -318,7 +326,7 @@ abstract class AbstractWebViewFragment :
         mainActivity?.showSnackbar(MainActivity.SNACKBAR_TAG_SHORTCUT_INFO, textResId, duration)
     }
 
-    fun goBack(): Boolean {
+    open fun goBack(): Boolean {
         if (webView?.canGoBack() == true) {
             val oldUrl = webView?.url
             do {
@@ -330,7 +338,44 @@ abstract class AbstractWebViewFragment :
         return false
     }
 
-    fun canGoBack(): Boolean = webView?.canGoBack() == true
+    open fun canGoBack(): Boolean = webView?.canGoBack() == true
+
+    /**
+     * Whether the app bar shows an up button instead of the drawer button, or null to decide by [canGoBack].
+     */
+    open val showsUpButton: Boolean? get() = null
+
+    /**
+     * @param savedUrl The URL the web view showed when the state was saved.
+     * @return The URL to load when the fragment is restored.
+     */
+    protected open fun urlForRestoredState(savedUrl: String) = savedUrl
+
+    protected open fun setUpJavascriptInterfaces(webView: WebView, url: HttpUrl, appInterface: OHAppInterface) {
+        webView.addJavascriptInterface(appInterface, "OHApp")
+    }
+
+    /**
+     * Called when the web view starts loading a page in the main frame.
+     */
+    protected open fun onPageStarted() {}
+
+    /**
+     * Whether a page stays hidden after loading until [showPage] is called, so its first paint isn't seen.
+     */
+    protected open fun holdsPageUntilShown() = false
+
+    /**
+     * Shows a page held back by [holdsPageUntilShown].
+     */
+    protected fun showPage() {
+        val webView = webView ?: return
+        webView.removeCallbacks(showHeldPage)
+        if (!holdingPage) return
+        holdingPage = false
+        webView.alpha = 1f
+        updateViewVisibility(null, null)
+    }
 
     private fun loadWebsite(urlToLoad: String = this.urlToLoad) {
         val conn = requireContext().getConnectionFactory().currentActive?.usableConnection
@@ -353,9 +398,19 @@ abstract class AbstractWebViewFragment :
         } else {
             OHAppInterface(requireContext(), this)
         }
-        webView.addJavascriptInterface(jsInterface, "OHApp")
+        setUpJavascriptInterfaces(webView, url, jsInterface)
 
         webView.webViewClient = object : ConnectionWebViewClient(conn) {
+            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                if (holdsPageUntilShown()) {
+                    view.removeCallbacks(showHeldPage)
+                    holdingPage = true
+                    view.alpha = 0f
+                }
+                this@AbstractWebViewFragment.onPageStarted()
+            }
+
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 mainActivity?.updateBackPressedCallbackState()
@@ -410,10 +465,19 @@ abstract class AbstractWebViewFragment :
         }
     }
 
-    private fun hideActionBar() {
-        wantsActionBar = false
-        callback?.updateActionBarState()
+    private fun hideActionBar() = setActionBarWanted(false)
+
+    protected fun setActionBarWanted(wanted: Boolean) {
+        if (wantsActionBar != wanted) {
+            wantsActionBar = wanted
+            callback?.updateActionBarState()
+        }
     }
+
+    /**
+     * The connection the web view uses.
+     */
+    protected val webViewConnection get() = webView?.tag as? Connection
 
     private fun closeFragment() {
         callback?.closeFragment()
@@ -486,6 +550,7 @@ abstract class AbstractWebViewFragment :
             .toTypedArray()
 
         private const val KEY_CURRENT_URL = "url"
+        private const val HELD_PAGE_TIMEOUT_MS = 2000L
         const val KEY_IS_STACK_ROOT = "is_stack_root"
         const val KEY_SUBPAGE = "subpage"
     }
