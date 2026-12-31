@@ -63,26 +63,42 @@ import org.openhab.habdroid.model.HsvState
 /**
  * Dialog to change a color with three sliders for hue, saturation and brightness, which are changed with left and
  * right. [onColorChanged] is called with the new color as openHAB command once the user stops changing it.
+ * If [sendOnDismiss] is set, it's only called once with the last color when the dialog is closed.
  */
 @Composable
-fun TvColorDialog(title: String, initialColor: HsvState?, onColorChanged: (String) -> Unit, onDismiss: () -> Unit) {
+fun TvColorDialog(
+    title: String,
+    initialColor: HsvState?,
+    onColorChanged: (String) -> Unit,
+    onDismiss: () -> Unit,
+    sendOnDismiss: Boolean = false
+) {
     var hue by remember { mutableFloatStateOf(initialColor?.hue ?: 0f) }
     var saturation by remember { mutableFloatStateOf((initialColor?.saturation ?: 1f) * 100) }
     var brightness by remember { mutableFloatStateOf((initialColor?.value ?: 1f) * 100) }
     var changeCount by remember { mutableIntStateOf(0) }
     val initialFocus = remember { FocusRequester() }
 
+    fun colorCommand() = "${hue.roundToInt()},${saturation.roundToInt()},${brightness.roundToInt()}"
+
     LaunchedEffect(changeCount) {
-        if (changeCount == 0) {
+        if (changeCount == 0 || sendOnDismiss) {
             return@LaunchedEffect
         }
         delay(COLOR_SEND_DELAY)
-        onColorChanged("${hue.roundToInt()},${saturation.roundToInt()},${brightness.roundToInt()}")
+        onColorChanged(colorCommand())
     }
 
     fun hsvColor(h: Float, s: Float, v: Float) = Color.hsv(h.coerceIn(0f, 360f), s / 100, v / 100)
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = {
+            if (sendOnDismiss && changeCount > 0) {
+                onColorChanged(colorCommand())
+            }
+            onDismiss()
+        }
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             colors = SurfaceDefaults.colors(

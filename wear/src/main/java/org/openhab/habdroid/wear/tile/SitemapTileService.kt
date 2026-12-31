@@ -17,9 +17,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.wear.protolayout.ActionBuilders.launchAction
+import androidx.wear.protolayout.ActionBuilders.stringExtra
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE
+import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.TimelineBuilders.Timeline
 import androidx.wear.protolayout.layout.androidImageResource
 import androidx.wear.protolayout.layout.column
@@ -45,6 +47,7 @@ import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.TileService
 import org.json.JSONException
+import org.openhab.habdroid.core.sitemap.commandConfirmMessageFor
 import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.Widget
 import org.openhab.habdroid.util.HttpClient
@@ -138,7 +141,7 @@ class SitemapTileService : Material3TileService(defaultColorScheme = OpenHabTile
         // For a single mapping show what tapping the button does
         val state = mapping?.label ?: widget.stateFromLabel ?: widget.state?.asString?.takeIf { !isSwitch }
         return button(
-            onClick = clickable(id = CLICKABLE_PREFIX + widget.id),
+            onClick = widgetClickable(widget),
             labelContent = {
                 text(
                     text = widget.label.layoutString,
@@ -158,6 +161,28 @@ class SitemapTileService : Material3TileService(defaultColorScheme = OpenHabTile
             width = expand(),
             height = expand(),
             colors = if (isOn) filledButtonColors() else filledTonalButtonColors()
+        )
+    }
+
+    /**
+     * Tapping a widget sends its command when the tile is updated, unless the command needs to be confirmed.
+     * Then a dialog is opened, as the tile can't show one.
+     */
+    private fun widgetClickable(widget: Widget): ModifiersBuilders.Clickable {
+        val command = widget.tileCommand()
+        val message = command?.let { widget.commandConfirmMessageFor(it) }
+        if (command == null || message == null) {
+            return clickable(id = CLICKABLE_PREFIX + widget.id)
+        }
+        val extras = mapOf(
+            TileCommandConfirmationActivity.EXTRA_WIDGET_ID to stringExtra(widget.id),
+            TileCommandConfirmationActivity.EXTRA_COMMAND to stringExtra(command),
+            TileCommandConfirmationActivity.EXTRA_TITLE to stringExtra(widget.label),
+            TileCommandConfirmationActivity.EXTRA_MESSAGE to stringExtra(message)
+        )
+        return clickable(
+            launchAction(ComponentName(this, TileCommandConfirmationActivity::class.java), extras),
+            CLICKABLE_PREFIX + widget.id
         )
     }
 
@@ -194,24 +219,19 @@ class SitemapTileService : Material3TileService(defaultColorScheme = OpenHabTile
         val clickedWidget = tileWidgets
             .firstOrNull { widget -> CLICKABLE_PREFIX + widget.id == clickedId }
 
-        if (clickedWidget?.isToggleable() == true) {
-            val command = if (clickedWidget.state?.asBoolean == true) "OFF" else "ON"
+        val command = clickedWidget?.tileCommand()
+        // Commands that need to be confirmed are sent by TileCommandConfirmationActivity
+        if (clickedWidget != null && command != null && clickedWidget.commandConfirmMessageFor(command) == null) {
             Log.d(TAG, "Send $command to ${clickedWidget.item?.name}")
             connected.connection.httpClient
                 .sendItemCommand(clickedWidget.item, command, buildSourceId(sitemap, sitemap.homepageLink))
                 ?.join()
             // The server needs some time to update the state, so assume the command was successful
             tileWidgets = tileWidgets.map { widget ->
-                if (widget.id == clickedWidget.id) widget.withSwitchState(command == "ON") else widget
-            }
-        } else if (clickedWidget != null) {
-            clickedWidget.singleMapping()?.let { mapping ->
-                Log.d(TAG, "Send ${mapping.value} to ${clickedWidget.item?.name}")
-                connected.connection.httpClient
-                    .sendItemCommand(clickedWidget.item, mapping.value, buildSourceId(sitemap, sitemap.homepageLink))
-                    ?.join()
-                tileWidgets = tileWidgets.map { widget ->
-                    if (widget.id == clickedWidget.id) widget.withStringState(mapping.value) else widget
+                when {
+                    widget.id != clickedWidget.id -> widget
+                    widget.isToggleable() -> widget.withSwitchState(command == "ON")
+                    else -> widget.withStringState(command)
                 }
             }
         }
@@ -234,6 +254,14 @@ class SitemapTileService : Material3TileService(defaultColorScheme = OpenHabTile
         type == Widget.Type.Switch &&
             mapping.valueRelease == null &&
             item?.isOfTypeOrGroupType(Item.Type.Rollershutter) != true
+    }
+
+    /**
+     * Returns the command that is sent when tapping the widget on the tile
+     */
+    private fun Widget.tileCommand() = when {
+        isToggleable() -> if (state?.asBoolean == true) "OFF" else "ON"
+        else -> singleMapping()?.value
     }
 
     private fun Widget.isShownOnTile() = isToggleable() ||

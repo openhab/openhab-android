@@ -13,6 +13,7 @@
 
 package org.openhab.habdroid.ui
 
+import android.content.DialogInterface
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
@@ -22,6 +23,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -32,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.openhab.habdroid.R
 import org.openhab.habdroid.core.connection.Connection
 import org.openhab.habdroid.databinding.BottomSheetColorPickerBinding
@@ -96,8 +99,17 @@ open class SliderBottomSheet :
     override suspend fun onValueUpdate(value: Float) {
         val item = widget.item ?: return
         val command = widget.state?.asNumber.withValue(value).toItemCommand(item) ?: return
-        Log.d(TAG, "Send state $command for ${item.name}")
-        connection?.httpClient?.sendItemCommand(item, command, sourceId)
+        sendCommandAfterConfirmation(command)
+    }
+
+    protected suspend fun sendCommandAfterConfirmation(command: String) {
+        val item = widget.item ?: return
+        if (requireContext().confirmWidgetCommandIfNeeded(widget)) {
+            Log.d(TAG, "Send state $command for ${item.name}")
+            connection?.httpClient?.sendItemCommand(item, command, sourceId)
+        } else {
+            binding.slider.bindToWidget(widget, false)
+        }
     }
 
     companion object {
@@ -124,8 +136,7 @@ class ColorTemperatureSliderBottomSheet :
             ?.withValue(value)
             ?.toItemCommand(item)
             ?: return
-        Log.d(TAG, "Send state $command for ${item.name}")
-        connection?.httpClient?.sendItemCommand(item, command, sourceId)
+        sendCommandAfterConfirmation(command)
     }
 
     override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
@@ -150,10 +161,6 @@ class ColorTemperatureSliderBottomSheet :
                 (field.get(slider) as Paint).shader = shader
             }
     }
-
-    companion object {
-        private val TAG = SliderBottomSheet::class.java.simpleName
-    }
 }
 
 class SelectionBottomSheet : AbstractWidgetBottomSheet() {
@@ -168,8 +175,14 @@ class SelectionBottomSheet : AbstractWidgetBottomSheet() {
                 text = mapping.label
                 isChecked = stateString == mapping.value
                 setOnClickListener {
-                    connection?.httpClient?.sendItemCommand(widget.item, mapping.value, sourceId)
-                    dismissAllowingStateLoss()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        if (context.confirmWidgetCommandIfNeeded(widget)) {
+                            connection?.httpClient?.sendItemCommand(widget.item, mapping.value, sourceId)
+                            dismissAllowingStateLoss()
+                        } else {
+                            restoreSelection(stateString)
+                        }
+                    }
                 }
                 isEnabled = !widget.readOnly
             }
@@ -177,6 +190,15 @@ class SelectionBottomSheet : AbstractWidgetBottomSheet() {
         }
         binding.title.text = widget.label
         return binding.root
+    }
+
+    private fun restoreSelection(stateString: String?) {
+        val selected = widget.mappingsOrItemOptions.firstOrNull { it.value == stateString }
+        if (selected != null) {
+            binding.group.check(selected.hashCode())
+        } else {
+            binding.group.clearCheck()
+        }
     }
 }
 
@@ -188,6 +210,7 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = BottomSheetColorPickerBinding.inflate(inflater, container, false)
         pickerHelper = ColorPickerHelper(binding.picker, binding.brightnessSlider)
+        pickerHelper.pendingCommand = savedInstanceState?.getString(STATE_PENDING_COMMAND)
         binding.title.text = widget.label
         return binding.root
     }
@@ -196,7 +219,33 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
         super.onResume()
         val scope = CoroutineScope(Dispatchers.Main + Job())
         pickerHelper.attach(widget.item, scope, connection, sourceId)
+        // Commands need to be confirmed, so only send the last selected color when closing the sheet
+        pickerHelper.deferUpdates = widget.commandConfirmMessage != null
         this.scope = scope
+    }
+
+    override fun onDismiss(dialog: DialogInterface) {
+        super.onDismiss(dialog)
+        val command = pickerHelper.pendingCommand ?: return
+        val activity = activity ?: return
+        // On configuration changes the pending command is restored from the saved instance state
+        if (activity.isChangingConfigurations || activity.isFinishing) {
+            return
+        }
+        // This fragment is gone when the user confirms, so use the activity scope and get everything needed beforehand
+        val widget = widget
+        val connection = connection
+        val sourceId = sourceId
+        activity.lifecycleScope.launch {
+            if (activity.confirmWidgetCommandIfNeeded(widget)) {
+                connection?.httpClient?.sendItemCommand(widget.item, command, sourceId)
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_COMMAND, pickerHelper.pendingCommand)
     }
 
     override fun onPause() {
@@ -204,5 +253,9 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
         pickerHelper.detach()
         scope?.cancel()
         scope = null
+    }
+
+    companion object {
+        private const val STATE_PENDING_COMMAND = "pendingCommand"
     }
 }

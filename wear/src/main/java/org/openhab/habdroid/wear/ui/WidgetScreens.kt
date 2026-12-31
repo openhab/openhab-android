@@ -109,7 +109,7 @@ fun SelectionScreen(widget: Widget, onSelect: (String) -> Unit) {
  * Changes the value of a setpoint widget. The value can also be changed with the rotary input.
  */
 @Composable
-fun SetpointScreen(widget: Widget, onCommand: (String) -> Unit) {
+fun SetpointScreen(widget: Widget, onCommand: (command: String, onCanceled: () -> Unit) -> Unit) {
     val min = widget.minValue
     val max = widget.maxValue
     val step = widget.step.takeIf { it > 0 } ?: 1f
@@ -124,7 +124,10 @@ fun SetpointScreen(widget: Widget, onCommand: (String) -> Unit) {
     LaunchedEffect(value) {
         if (value != serverValue) {
             delay(500.milliseconds)
-            numberState.withValue(value).toItemCommand(widget.item)?.let(onCommand)
+            numberState.withValue(value).toItemCommand(widget.item)?.let { command ->
+                // Show the current state again if the user doesn't confirm the command
+                onCommand(command) { value = serverValue.coerceIn(min, max) }
+            }
         }
     }
 
@@ -188,7 +191,7 @@ private val PresetColors = listOf(
  * Simplified color picker: Switch, brightness and some preset colors
  */
 @Composable
-fun ColorScreen(widget: Widget, onCommand: (String) -> Unit) {
+fun ColorScreen(widget: Widget, onCommand: (command: String, onCanceled: () -> Unit) -> Unit) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
@@ -200,7 +203,8 @@ fun ColorScreen(widget: Widget, onCommand: (String) -> Unit) {
     LaunchedEffect(brightness) {
         if (brightness.roundToInt() != serverBrightness) {
             delay(500.milliseconds)
-            onCommand(brightness.roundToInt().toString())
+            // Show the current state again if the user doesn't confirm the command
+            onCommand(brightness.roundToInt().toString()) { brightness = serverBrightness.toFloat() }
         }
     }
 
@@ -221,7 +225,7 @@ fun ColorScreen(widget: Widget, onCommand: (String) -> Unit) {
             item {
                 SwitchButton(
                     checked = serverBrightness > 0,
-                    onCheckedChange = { checked -> onCommand(if (checked) "ON" else "OFF") },
+                    onCheckedChange = { checked -> onCommand(if (checked) "ON" else "OFF") {} },
                     label = { Text(stringResource(R.string.color_power)) },
                     transformation = SurfaceTransformation(transformationSpec),
                     modifier = Modifier
@@ -272,7 +276,7 @@ fun ColorScreen(widget: Widget, onCommand: (String) -> Unit) {
                     onClick = {
                         // Keep the brightness, but make sure the light is visible
                         val value = brightness.roundToInt().takeIf { it > 0 } ?: 100
-                        onCommand("${hue.roundToInt()},100,$value")
+                        onCommand("${hue.roundToInt()},100,$value") {}
                     },
                     colors = ButtonDefaults.filledTonalButtonColors(),
                     icon = {
@@ -294,7 +298,7 @@ fun ColorScreen(widget: Widget, onCommand: (String) -> Unit) {
                 Button(
                     onClick = {
                         val brightness = brightness.roundToInt().takeIf { it > 0 } ?: 100
-                        onCommand("0,0,$brightness")
+                        onCommand("0,0,$brightness") {}
                     },
                     colors = ButtonDefaults.filledTonalButtonColors(),
                     icon = {

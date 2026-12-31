@@ -51,8 +51,8 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedIconButton
 import androidx.tv.material3.Text
 import org.openhab.habdroid.R
+import org.openhab.habdroid.core.sitemap.WidgetCommandSender
 import org.openhab.habdroid.model.DefaultSitemap
-import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.Sitemap
@@ -65,6 +65,7 @@ fun TvSitemapScreen(
     viewModel: TvSitemapViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingCommand by viewModel.commandConfirmation.pending.collectAsStateWithLifecycle()
 
     LaunchedEffect(config) {
         viewModel.updateServerConfig(config)
@@ -119,9 +120,17 @@ fun TvSitemapScreen(
             SitemapPage(
                 page = s,
                 onOpenPage = viewModel::openPage,
-                onSendCommand = viewModel::sendCommand,
+                onSendCommand = viewModel.commandConfirmation::sendCommand,
                 onOpenSettings = onOpenSettings
             )
+    }
+
+    pendingCommand?.let { pending ->
+        TvCommandConfirmationDialog(
+            pending = pending,
+            onConfirm = viewModel.commandConfirmation::confirm,
+            onCancel = viewModel.commandConfirmation::cancel
+        )
     }
 }
 
@@ -129,7 +138,7 @@ fun TvSitemapScreen(
 private fun SitemapPage(
     page: TvSitemapViewModel.State.Page,
     onOpenPage: (LinkedPage) -> Unit,
-    onSendCommand: (item: Item?, command: String) -> Unit,
+    onSendCommand: WidgetCommandSender,
     onOpenSettings: () -> Unit
 ) {
     // Scroll position and focused widget per page URL

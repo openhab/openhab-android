@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 import org.openhab.habdroid.R
 import org.openhab.habdroid.core.connection.Connection
 import org.openhab.habdroid.core.connection.ConnectionFactory
+import org.openhab.habdroid.core.sitemap.CommandConfirmation
 import org.openhab.habdroid.core.sitemap.SitemapPageRepository
-import org.openhab.habdroid.model.Item
 import org.openhab.habdroid.model.LinkedPage
 import org.openhab.habdroid.model.ServerConfiguration
 import org.openhab.habdroid.model.ServerProperties
@@ -150,7 +150,7 @@ class TvSitemapViewModel(application: Application) :
         return true
     }
 
-    fun sendCommand(item: Item?, command: String) {
+    val commandConfirmation = CommandConfirmation { item, command ->
         Log.d(TAG, "Send command $command to ${item?.name}")
         connection?.httpClient?.sendItemCommand(item, command, buildSourceId())
     }

@@ -73,7 +73,7 @@ fun PageScreen(
         onOpenSetpoint = { widget -> onOpenSubpage(NavRoute.Setpoint(pageUrl, widget.id)) },
         onOpenColor = { widget -> onOpenSubpage(NavRoute.Color(pageUrl, widget.id)) },
         onOpenButtons = { widget, buttons -> onOpenSubpage(NavRoute.Buttons(pageUrl, widget.id, buttons)) },
-        onSendCommand = viewModel::sendCommand
+        onSendCommand = viewModel.commandConfirmation::sendCommand
     )
 
     PageScreen(

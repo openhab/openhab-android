@@ -39,6 +39,12 @@ class ColorPickerHelper(private val colorPicker: ColorPickerView, private val sl
     private var connection: Connection? = null
     private var sourceId: String? = null
 
+    /**
+     * If set, commands aren't sent, but the latest one is kept in [pendingCommand]
+     */
+    var deferUpdates = false
+    var pendingCommand: String? = null
+
     init {
         colorPicker.addOnColorChangedListener(this)
         colorPicker.addOnColorSelectedListener(this)
@@ -93,15 +99,19 @@ class ColorPickerHelper(private val colorPicker: ColorPickerView, private val sl
         val newColor = colorPicker.selectedColor
         val brightness = slider.value.toInt()
         Log.d(TAG, "handleChange(newColor = $newColor, brightness = $brightness, immediate = $immediate)")
+        val hsv = FloatArray(3)
+        Color.RGBToHSV(Color.red(newColor), Color.green(newColor), Color.blue(newColor), hsv)
+        val newColorValue = String.format(Locale.US, "%.0f,%.0f,%.0f", hsv[0], hsv[1] * 100, brightness.toFloat())
         lastUpdate?.cancel()
+        if (deferUpdates) {
+            // Set synchronously, so the latest value is available when the sheet is closed right away
+            pendingCommand = newColorValue
+            return
+        }
         lastUpdate = scope?.launch {
             if (!immediate) {
                 delay(200)
             }
-
-            val hsv = FloatArray(3)
-            Color.RGBToHSV(Color.red(newColor), Color.green(newColor), Color.blue(newColor), hsv)
-            val newColorValue = String.format(Locale.US, "%.0f,%.0f,%.0f", hsv[0], hsv[1] * 100, brightness.toFloat())
             connection?.httpClient?.sendItemCommand(
                 boundItem,
                 newColorValue,

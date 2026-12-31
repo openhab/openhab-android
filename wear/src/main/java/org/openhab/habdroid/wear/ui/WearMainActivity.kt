@@ -146,6 +146,7 @@ fun WearApp(
 ) {
     val scope = rememberCoroutineScope()
     val backStack = rememberNavBackStack(NavRoute.Main)
+    val pendingCommand by viewModel.commandConfirmation.pending.collectAsStateWithLifecycle()
 
     AppScaffold {
         NavDisplay(
@@ -189,8 +190,11 @@ fun WearApp(
                         SelectionScreen(
                             widget = widget,
                             onSelect = { command ->
-                                viewModel.sendCommand(widget.item, command)
-                                backStack.removeLastOrNull()
+                                viewModel.commandConfirmation.sendCommand(
+                                    widget = widget,
+                                    command = command,
+                                    onSent = { backStack.removeLastOrNull() }
+                                )
                             }
                         )
                     }
@@ -205,7 +209,9 @@ fun WearApp(
                     ) { widget, _ ->
                         SetpointScreen(
                             widget = widget,
-                            onCommand = { command -> viewModel.sendCommand(widget.item, command) }
+                            onCommand = { command, onCanceled ->
+                                viewModel.commandConfirmation.sendCommand(widget, command, onCanceled = onCanceled)
+                            }
                         )
                     }
                 }
@@ -219,7 +225,9 @@ fun WearApp(
                     ) { widget, _ ->
                         ColorScreen(
                             widget = widget,
-                            onCommand = { command -> viewModel.sendCommand(widget.item, command) }
+                            onCommand = { command, onCanceled ->
+                                viewModel.commandConfirmation.sendCommand(widget, command, onCanceled = onCanceled)
+                            }
                         )
                     }
                 }
@@ -234,7 +242,7 @@ fun WearApp(
                         IconButtonListScreen(
                             widget = widget,
                             buttons = key.buttons,
-                            onCommand = { command -> viewModel.sendCommand(widget.item, command) }
+                            onCommand = { command -> viewModel.commandConfirmation.sendCommand(widget, command) }
                         )
                     }
                 }
@@ -253,6 +261,13 @@ fun WearApp(
                     )
                 }
             }
+        )
+
+        CommandConfirmationDialog(
+            title = pendingCommand?.title,
+            message = pendingCommand?.message,
+            onConfirm = viewModel.commandConfirmation::confirm,
+            onCancel = viewModel.commandConfirmation::cancel
         )
     }
 }
