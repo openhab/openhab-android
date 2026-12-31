@@ -48,6 +48,23 @@ $ui tap "Settings"
 $ui shot "$SCRATCHPAD/settings.png"
 ```
 
+## Mock a cloud server
+
+`mock_cloud.py` is a local server with a small sitemap and cloud notifications, for testing the notification list
+without a myopenHAB account:
+
+```bash
+python3 .claude/skills/run-app/mock_cloud.py --scenario mixed   # run it in the background, stop it afterwards
+curl http://localhost:8091/scenario/tagged                      # switch the scenario, then pull to refresh
+```
+
+Scenarios: `mixed` (with and without tag), `tagged`, `untagged`, `rich` (image, actions, collapsed reference ID),
+`many` (250 notifications, more than one page) and `empty`.
+
+The app needs a server with `http://10.0.2.2:8091` as local **and** remote URL, as it only looks for a cloud on the
+remote connection. "Notifications" then appears in the side menu. Remove the server again after the test.
+The message "Event subscription failed" is expected, as the mock has no sitemap events.
+
 ## Notes
 
 - The emulator may contain the user's own server configurations. Don't save changes made for testing, leave the
