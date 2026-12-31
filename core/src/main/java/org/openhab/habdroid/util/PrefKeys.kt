@@ -74,6 +74,7 @@ object PrefKeys {
     const val SEND_DND_MODE = "send_dnd_mode"
     const val SEND_BLUETOOTH_DEVICES = "send_bluetooth_devices"
 
+    const val NOTIFICATION_PERMISSION_HINT = "notification_permission"
     const val NOTIFICATION_STATUS_HINT = "notification_status"
     const val NOTIFICATION_TONE = "default_openhab_alertringtone"
     const val NOTIFICATION_VIBRATION = "default_openhab_notification_vibration"
@@ -116,6 +117,7 @@ object PrefKeys {
     const val SWIPE_REFRESH_EXPLAINED = "swipToRefreshExplained"
     const val DATA_SAVER_EXPLAINED = "dataSaverExplained"
     const val NFC_INFO_HINT_SHOWN = "nfcInfoHintShown"
+    const val NOTIFICATION_PERMISSION_IGNORED = "notificationPermissionIgnored"
 
     /**
      * PreferencesActivity subpages

@@ -363,6 +363,11 @@
         <item quantity="one">%d new notification</item>
         <item quantity="other">%d new notifications</item>
     </plurals>
+    <string name="notification_permission_missing">Notification permission is missing</string>
+    <string name="notification_permission_details">Details</string>
+    <string name="notification_permission_explanation">Without this permission the app can\'t show:\n\n• Messages sent by your openHAB server\n• Errors when updating Items in background, e.g. by widgets, quick settings tiles, NFC tags, Tasker or when sending device information\n\nYou can allow notifications later in the app settings.</string>
+    <string name="notification_permission_ignore">Don\'t remind me again</string>
+    <string name="notification_permission_settings_summary">Tap to allow notifications</string>
     <string name="push_notification_status_no_remote_configured">Notifications are unavailable: Remote server isn\'t configured</string>
     <string name="push_notification_status_http_error">Notifications are unavailable: Error connecting to remote server: %s</string>
     <string name="push_notification_status_remote_no_cloud">Notifications are unavailable: Remote server isn\'t an openHAB cloud instance</string>
