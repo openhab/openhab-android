@@ -18,6 +18,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcel
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -35,6 +36,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -46,6 +48,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.snackbar.Snackbar
 import kotlin.coroutines.CoroutineContext
@@ -278,8 +282,28 @@ abstract class AbstractWebViewFragment :
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        webView?.url?.let { outState.putString(KEY_CURRENT_URL, it) }
-        webView?.saveState(outState)
+        val webView = webView ?: return
+        webView.url?.let { outState.putString(KEY_CURRENT_URL, it) }
+        saveWebViewState(webView, outState)
+    }
+
+    // A too large saved state crashes the app with TransactionTooLargeException when it goes to the background
+    @OptIn(WebViewCompat.ExperimentalSaveState::class)
+    private fun saveWebViewState(webView: WebView, outState: Bundle) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAVE_STATE)) {
+            // Drops the oldest history entries if the state is too large
+            WebViewCompat.saveState(webView, outState, MAX_SAVED_WEBVIEW_STATE_BYTES, false)
+            return
+        }
+
+        val webViewState = Bundle()
+        webView.saveState(webViewState)
+        val size = webViewState.parceledSize()
+        if (size <= MAX_SAVED_WEBVIEW_STATE_BYTES) {
+            outState.putAll(webViewState)
+        } else {
+            Log.w(TAG, "Not saving web view state of $size bytes")
+        }
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -469,6 +493,7 @@ abstract class AbstractWebViewFragment :
         private val TAG = AbstractWebViewFragment::class.java.simpleName
 
         private const val SNACKBAR_TAG_WEBVIEW_PERMISSIONS = "webviewPermissions"
+        private const val MAX_SAVED_WEBVIEW_STATE_BYTES = 100 * 1024
 
         private val PERMISSION_REQUEST_MAPPING = mapOf(
             PermissionRequest.RESOURCE_AUDIO_CAPTURE to listOf(
@@ -534,5 +559,15 @@ abstract class AbstractWebViewFragment :
                 .build()
             parent.createShortcut(newInfo)
         }
+    }
+}
+
+private fun Bundle.parceledSize(): Int {
+    val parcel = Parcel.obtain()
+    return try {
+        parcel.writeBundle(this)
+        parcel.dataSize()
+    } finally {
+        parcel.recycle()
     }
 }
