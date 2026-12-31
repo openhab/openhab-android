@@ -123,7 +123,8 @@ class SitemapTileService : Material3TileService(defaultColorScheme = OpenHabTile
                 add(row)
             }
         }
-        return column(*elements.toTypedArray(), width = expand())
+        // The rows expand vertically, so a column that wraps its height can't be measured if there's just a single row
+        return column(*elements.toTypedArray(), width = expand(), height = expand())
     }
 
     private fun MaterialScope.widgetButton(widget: Widget): LayoutElement {
