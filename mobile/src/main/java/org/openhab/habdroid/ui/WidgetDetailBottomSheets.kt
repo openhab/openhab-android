@@ -23,6 +23,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.openhab.habdroid.R
 import org.openhab.habdroid.core.connection.Connection
 import org.openhab.habdroid.databinding.BottomSheetColorPickerBinding
@@ -100,19 +102,14 @@ open class SliderBottomSheet :
         sendCommandAfterConfirmation(command)
     }
 
-    protected fun sendCommandAfterConfirmation(command: String) {
-        val widget = widget
+    protected suspend fun sendCommandAfterConfirmation(command: String) {
         val item = widget.item ?: return
-        val connection = connection
-        val sourceId = sourceId
-        requireContext().confirmWidgetCommandIfNeeded(
-            widget,
-            onConfirmed = {
-                Log.d(TAG, "Send state $command for ${item.name}")
-                connection?.httpClient?.sendItemCommand(item, command, sourceId)
-            },
-            onCanceled = { binding.slider.bindToWidget(widget, false) }
-        )
+        if (requireContext().confirmWidgetCommandIfNeeded(widget)) {
+            Log.d(TAG, "Send state $command for ${item.name}")
+            connection?.httpClient?.sendItemCommand(item, command, sourceId)
+        } else {
+            binding.slider.bindToWidget(widget, false)
+        }
     }
 
     companion object {
@@ -178,17 +175,14 @@ class SelectionBottomSheet : AbstractWidgetBottomSheet() {
                 text = mapping.label
                 isChecked = stateString == mapping.value
                 setOnClickListener {
-                    val widget = widget
-                    val connection = connection
-                    val sourceId = sourceId
-                    context.confirmWidgetCommandIfNeeded(
-                        widget,
-                        onConfirmed = {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        if (context.confirmWidgetCommandIfNeeded(widget)) {
                             connection?.httpClient?.sendItemCommand(widget.item, mapping.value, sourceId)
                             dismissAllowingStateLoss()
-                        },
-                        onCanceled = { restoreSelection(stateString) }
-                    )
+                        } else {
+                            restoreSelection(stateString)
+                        }
+                    }
                 }
                 isEnabled = !widget.readOnly
             }
@@ -238,12 +232,15 @@ class ColorChooserBottomSheet : AbstractWidgetBottomSheet() {
         if (activity.isChangingConfigurations || activity.isFinishing) {
             return
         }
+        // This fragment is gone when the user confirms, so use the activity scope and get everything needed beforehand
         val widget = widget
         val connection = connection
         val sourceId = sourceId
-        activity.confirmWidgetCommandIfNeeded(widget, onConfirmed = {
-            connection?.httpClient?.sendItemCommand(widget.item, command, sourceId)
-        })
+        activity.lifecycleScope.launch {
+            if (activity.confirmWidgetCommandIfNeeded(widget)) {
+                connection?.httpClient?.sendItemCommand(widget.item, command, sourceId)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

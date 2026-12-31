@@ -477,7 +477,7 @@ class WidgetAdapter(
 
         protected abstract fun bindImpl(widget: Widget)
 
-        private var pressConfirmPending = false
+        private var pressConfirmJob: Job? = null
         private var releaseAfterConfirm: (() -> Unit)? = null
 
         fun bind(widget: Widget) {
@@ -551,27 +551,28 @@ class WidgetAdapter(
         /**
          * Runs [action] once the user confirmed the command, if the widget requires it.
          * If the user cancels, the view is rebound to revert any UI change made by the user.
+         *
+         * @return Job waiting for the confirmation, or null if [action] was run right away
          */
-        protected fun confirmCommandIfNeeded(widget: Widget? = boundWidget, action: () -> Unit) {
-            if (widget == null) return
-            val requestedForWidgetId = boundWidget?.id
-            itemView.context.confirmWidgetCommandIfNeeded(
-                widget = widget,
-                onConfirmed = { runIfStillBound(requestedForWidgetId, action) },
-                onCanceled = { boundWidget?.let { bindImpl(it) } }
-            )
-        }
-
-        /**
-         * Runs [action] only if the view holder still shows the widget with [widgetId]. While the confirmation sheet
-         * is shown, the view holder may have been rebound to a different widget, and [action] might send the
-         * command to the item of that widget.
-         */
-        private fun runIfStillBound(widgetId: String?, action: () -> Unit) {
-            if (boundWidget?.id == widgetId) {
+        protected fun confirmCommandIfNeeded(widget: Widget? = boundWidget, action: () -> Unit): Job? {
+            if (widget == null) return null
+            if (widget.commandConfirmMessage == null) {
                 action()
-            } else {
-                Log.d(TAG, "View holder was rebound while confirming, don't send command")
+                return null
+            }
+            val requestedForWidgetId = boundWidget?.id
+            return scope?.launch {
+                val confirmed = itemView.context.confirmWidgetCommandIfNeeded(widget)
+                when {
+                    !confirmed -> boundWidget?.let { bindImpl(it) }
+
+                    // While the confirmation sheet is shown, the view holder may have been rebound to a different
+                    // widget, and the action might send the command to the item of that widget
+                    boundWidget?.id != requestedForWidgetId ->
+                        Log.d(TAG, "View holder was rebound while confirming, don't send command")
+
+                    else -> action()
+                }
             }
         }
 
@@ -585,32 +586,14 @@ class WidgetAdapter(
             press: () -> Unit,
             release: () -> Unit
         ) {
+            val pressConfirmPending = pressConfirmJob?.isActive == true
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (widget.commandConfirmMessage == null) {
-                        press()
-                        return
-                    }
-                    pressConfirmPending = true
                     releaseAfterConfirm = null
-                    val requestedForWidgetId = boundWidget?.id
-                    itemView.context.confirmWidgetCommandIfNeeded(
-                        widget,
-                        onConfirmed = {
-                            pressConfirmPending = false
-                            val release = releaseAfterConfirm
-                            releaseAfterConfirm = null
-                            runIfStillBound(requestedForWidgetId) {
-                                press()
-                                release?.invoke()
-                            }
-                        },
-                        onCanceled = {
-                            pressConfirmPending = false
-                            releaseAfterConfirm = null
-                            boundWidget?.let { bindImpl(it) }
-                        }
-                    )
+                    pressConfirmJob = confirmCommandIfNeeded(widget) {
+                        press()
+                        releaseAfterConfirm?.invoke()
+                    }
                 }
 
                 MotionEvent.ACTION_UP ->
