@@ -135,7 +135,7 @@ fun PageScreen(
 
                 items(
                     items = rows,
-                    key = { row -> row.widget.id }
+                    key = { row -> row.key }
                 ) { row ->
                     with(WidgetRowScope(widgetScope, row, this, transformationSpec)) {
                         WidgetRow()

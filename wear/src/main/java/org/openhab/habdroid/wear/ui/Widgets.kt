@@ -38,10 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
@@ -56,11 +59,13 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ButtonGroup
+import androidx.wear.compose.material3.ButtonGroupDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
@@ -100,10 +105,27 @@ data class WidgetScope(
     val onSendCommand: (item: Item?, command: String) -> Unit
 )
 
+data class GridButton(
+    val row: Int,
+    val column: Int,
+    val label: String,
+    val icon: IconResource?,
+    val command: String,
+    val item: Item?
+)
+
+data class GridRow(
+    val index: Int,
+    val columns: IntRange, // shared by all rows of a grid
+    val buttons: List<GridButton>
+)
+
 /**
- * A row of the page. Buttons of a button grid are part of the grid's row.
+ * A list item of the page. A button grid results in one item for its label and one per grid row.
  */
-data class WidgetRowData(val widget: Widget, val children: List<Widget> = emptyList())
+data class WidgetRowData(val widget: Widget, val gridRow: GridRow? = null) {
+    val key get() = gridRow?.let { "${widget.id}/${it.index}" } ?: widget.id
+}
 
 data class WidgetRowScope(
     val widgetScope: WidgetScope,
@@ -118,16 +140,15 @@ data class WidgetRowScope(
         SurfaceTransformation(transformationSpec)
     }
 
-    val modifier get() = Modifier
-        .fillMaxWidth()
+    fun Modifier.listContent(minContentPadding: Dp) = listContent(minContentPadding, minContentPadding)
+
+    fun Modifier.listContent(minTopContentPadding: Dp, minBottomContentPadding: Dp) = fillMaxWidth()
         .transformedHeight(itemScope, transformationSpec)
-    val transformingModifier get() = modifier.graphicsLayer {
-        with(itemScope) {
-            with(transformationSpec) {
-                applyContentTransformation(scrollProgress)
+        .then(
+            with(itemScope) {
+                Modifier.minimumVerticalContentPadding(top = minTopContentPadding, bottom = minBottomContentPadding)
             }
-        }
-    }
+        )
 }
 
 /**
@@ -154,6 +175,38 @@ private fun ButtonText(text: String) {
 
 private val UNSUPPORTED_TYPES = setOf(Widget.Type.Video, Widget.Type.Webview)
 
+private fun buildGridRows(widget: Widget, children: List<Widget>): List<GridRow> {
+    val buttons = children.mapNotNull { button ->
+        val command = button.command ?: return@mapNotNull null
+        GridButton(
+            row = button.row ?: 0,
+            column = button.column ?: 0,
+            label = button.label,
+            icon = button.icon,
+            command = command,
+            item = button.item ?: widget.item
+        )
+    } + widget.mappings.map { mapping ->
+        GridButton(
+            row = mapping.row,
+            column = mapping.column,
+            label = mapping.label,
+            icon = mapping.icon,
+            command = mapping.value,
+            item = widget.item
+        )
+    }
+    if (buttons.isEmpty()) {
+        return emptyList()
+    }
+
+    val columns = buttons.minOf { it.column }..buttons.maxOf { it.column }
+    return buttons
+        .groupBy { it.row }
+        .toSortedMap()
+        .map { (index, rowButtons) -> GridRow(index, columns, rowButtons) }
+}
+
 fun buildWidgetRows(widgets: List<Widget>): List<WidgetRowData> {
     val widgetsById = widgets.associateBy { it.id }
 
@@ -178,13 +231,16 @@ fun buildWidgetRows(widgets: List<Widget>): List<WidgetRowData> {
     return shownWidgets
         // Hide frames without widgets, e.g. if they only contain a video
         .filterNot { widget -> widget.type == Widget.Type.Frame && widget.id !in parentIds }
-        .map { widget ->
-            val children = if (widget.type == Widget.Type.Buttongrid) {
-                visibleWidgets.filter { child -> child.parentId == widget.id && child.type == Widget.Type.Button }
+        .flatMap { widget ->
+            if (widget.type == Widget.Type.Buttongrid) {
+                val children = visibleWidgets.filter { child ->
+                    child.parentId == widget.id && child.type == Widget.Type.Button
+                }
+                val label = listOfNotNull(WidgetRowData(widget).takeIf { widget.label.isNotEmpty() })
+                label + buildGridRows(widget, children).map { WidgetRowData(widget, it) }
             } else {
-                emptyList()
+                listOf(WidgetRowData(widget))
             }
-            WidgetRowData(widget, children)
         }
 }
 
@@ -208,7 +264,7 @@ fun WidgetRowScope.WidgetRow() {
 
         Widget.Type.Button -> ButtonRow()
 
-        Widget.Type.Buttongrid -> ButtonGridRow(row.children)
+        Widget.Type.Buttongrid -> row.gridRow?.let { ButtonGridRow(it) } ?: ButtonGridHeader()
 
         Widget.Type.Selection -> ValueButton(
             onClick = { widgetScope.onOpenSelection(widget) }
@@ -243,7 +299,10 @@ fun WidgetRowScope.WidgetRow() {
 private fun WidgetRowScope.FrameHeader() {
     if (widget.label.isNotEmpty()) {
         ListHeader(
-            modifier = modifier,
+            modifier = Modifier.listContent(
+                minTopContentPadding = ListHeaderDefaults.minimumTopListContentPadding,
+                minBottomContentPadding = ListHeaderDefaults.minimumBottomListContentPadding
+            ),
             transformation = transformation
         ) {
             Text(
@@ -291,7 +350,7 @@ private fun WidgetRowScope.TextRow(
 
     Button(
         onClick = onClick ?: {},
-        modifier = modifier,
+        modifier = Modifier.listContent(ButtonDefaults.minimumVerticalListContentPadding),
         colors = colors,
         transformation = transformation,
         icon = { WidgetIcon(widget.icon) },
@@ -308,7 +367,7 @@ private fun WidgetRowScope.SwitchRow() {
     SwitchButton(
         checked = isOn,
         onCheckedChange = { checked -> widgetScope.onSendCommand(widget.item, if (checked) "ON" else "OFF") },
-        modifier = modifier,
+        modifier = Modifier.listContent(ButtonDefaults.minimumVerticalListContentPadding),
         transformation = transformation,
         icon = { WidgetIcon(widget.icon) },
         secondaryLabel = widget.stateFromLabel
@@ -325,7 +384,7 @@ private fun WidgetRowScope.ButtonRow() {
     val isActive = widget.stateless == false && widget.item?.state?.asString == command
     Button(
         onClick = { widgetScope.onSendCommand(widget.item, command) },
-        modifier = modifier,
+        modifier = Modifier.listContent(ButtonDefaults.minimumVerticalListContentPadding),
         colors = if (isActive) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
         transformation = transformation,
         icon = { WidgetIcon(widget.icon) },
@@ -379,74 +438,52 @@ private fun WidgetRowScope.PlayerRow() {
 }
 
 @Composable
-private fun WidgetRowScope.ButtonGridRow(buttons: List<Widget>) {
-    // Button grids either have Button child widgets (openHAB 4.2+) or mappings with row and column
-    data class GridButton(
-        val row: Int,
-        val column: Int,
-        val label: String,
-        val icon: IconResource?,
-        val command: String,
-        val item: Item?
-    )
-
-    val entries = buttons.mapNotNull { button ->
-        val command = button.command ?: return@mapNotNull null
-        GridButton(button.row ?: 0, button.column ?: 0, button.label, button.icon, command, button.item ?: widget.item)
-    } + widget.mappings.map { mapping ->
-        GridButton(mapping.row, mapping.column, mapping.label, mapping.icon, mapping.value, widget.item)
-    }
-    val columns = entries.map { entry -> entry.column }
-    val columnRange = (columns.minOrNull() ?: 0)..(columns.maxOrNull() ?: 0)
-
-    Column(
-        modifier = transformingModifier
-    ) {
-        if (widget.label.isNotEmpty()) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            ) {
-                WidgetLabel(
-                    widget = widget,
-                    maxLines = 1
-                )
+private fun WidgetRowScope.ButtonGridHeader() {
+    WidgetLabel(
+        widget = widget,
+        maxLines = 1,
+        modifier = Modifier
+            .listContent(
+                minTopContentPadding = ListHeaderDefaults.minimumTopListContentPadding,
+                minBottomContentPadding = ButtonGroupDefaults.minimumVerticalListContentPadding
+            )
+            .graphicsLayer {
+                with(itemScope) {
+                    with(transformationSpec) {
+                        applyContentTransformation(scrollProgress)
+                    }
+                }
             }
-        }
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+}
 
-        Column {
-            val rows = entries
-                .groupBy { entry -> entry.row }
-                .toSortedMap()
-                .values
-            rows.forEach { rowEntries ->
-                ButtonGroup(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp)
+@Composable
+private fun WidgetRowScope.ButtonGridRow(gridRow: GridRow) {
+    ButtonGroup(
+        modifier = Modifier.listContent(ButtonGroupDefaults.minimumVerticalListContentPadding),
+        transformation = transformation
+    ) {
+        // Keep the buttons in their columns, e.g. for arrow keys of a remote control
+        gridRow.columns.forEach { column ->
+            val entry = gridRow.buttons.firstOrNull { it.column == column }
+            if (entry == null) {
+                Box(modifier = Modifier.weight(1f))
+            } else {
+                FilledTonalButton(
+                    onClick = { widgetScope.onSendCommand(entry.item, entry.command) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
                 ) {
-                    // Keep the buttons in their columns, e.g. for arrow keys of a remote control
-                    columnRange.forEach { column ->
-                        val entry = rowEntries.firstOrNull { entry -> entry.column == column }
-                        if (entry == null) {
-                            Box(modifier = Modifier.weight(1f))
-                        } else {
-                            FilledTonalButton(
-                                onClick = { widgetScope.onSendCommand(entry.item, entry.command) },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 2.dp)
-                            ) {
-                                if (entry.icon != null) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        WidgetIcon(entry.icon)
-                                    }
-                                } else {
-                                    ButtonText(entry.label)
-                                }
-                            }
+                    if (entry.icon != null) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            WidgetIcon(entry.icon)
                         }
+                    } else {
+                        ButtonText(entry.label)
                     }
                 }
             }
@@ -462,7 +499,7 @@ private fun WidgetRowScope.ValueButton(onClick: () -> Unit) {
     val state = widget.stateFromLabel ?: widget.state?.asNumber?.toString()
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = Modifier.listContent(ButtonDefaults.minimumVerticalListContentPadding),
         transformation = transformation,
         icon = { WidgetIcon(widget.icon) },
         secondaryLabel = state
@@ -544,16 +581,32 @@ private fun WidgetRowScope.SliderRow(
     }
 
     val colors = SliderDefaults.sliderColors()
+    val shape = RoundedCornerShape(24.dp)
+    val containerPainter = transformation.createContainerPainter(
+        painter = ColorPainter(colors.containerColor),
+        shape = shape,
+        border = null
+    )
 
     Column(
-        modifier = transformingModifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.containerColor)
+        modifier = Modifier
+            .listContent(CardDefaults.minimumVerticalListContentPadding)
+            .graphicsLayer {
+                with(transformation) { applyContainerTransformation() }
+            }
+            .drawBehind {
+                with(containerPainter) { draw(size) }
+            }
+            .graphicsLayer {
+                with(transformation) { applyContentTransformation() }
+                this.shape = shape
+                clip = true
+            }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp)
         ) {
             WidgetLabel(
                 widget = widget,
@@ -616,7 +669,7 @@ private fun WidgetRowScope.ColorRow() {
     val color = widget.state?.asHsv?.let { hsv -> Color.hsv(hsv.hue, hsv.saturation, hsv.value) }
     FilledTonalButton(
         onClick = { widgetScope.onOpenColor(widget) },
-        modifier = modifier,
+        modifier = Modifier.listContent(ButtonDefaults.minimumVerticalListContentPadding),
         transformation = transformation,
         icon = {
             if (color != null) {
@@ -651,7 +704,7 @@ private fun WidgetRowScope.ImageRow() {
     when {
         dataBitmap != null ->
             Card(
-                modifier = modifier,
+                modifier = Modifier.listContent(CardDefaults.minimumVerticalListContentPadding),
                 transformation = transformation,
                 content = {
                     Image(
@@ -667,7 +720,7 @@ private fun WidgetRowScope.ImageRow() {
                 LocalConfiguration.current.screenWidthDp.dp.roundToPx()
             }
             Card(
-                modifier = modifier,
+                modifier = Modifier.listContent(CardDefaults.minimumVerticalListContentPadding),
                 transformation = transformation,
                 content = {
                     RemoteImage(
@@ -731,7 +784,7 @@ private fun WidgetRowScope.ChartRow() {
                     contentDescription = widget.label
                 )
             },
-            modifier = modifier,
+            modifier = Modifier.listContent(CardDefaults.minimumVerticalListContentPadding),
             colors = CardDefaults.cardColors(),
             transformation = transformation
         )
