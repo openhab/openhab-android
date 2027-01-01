@@ -99,7 +99,9 @@ open class ConnectionWebViewClient(val connection: Connection) : WebViewClient()
                 else -> context.getString(R.string.webview_ssl)
             }
 
-            val html = "<html><body><p>$errorMessage</p><p>${error.certificate}</p></body></html>"
+            // The WebView has a transparent background, so let it choose a text color that fits to the app theme
+            val html = "<html style='color-scheme: dark light'>" +
+                "<body><p>$errorMessage</p><p>${error.certificate}</p></body></html>"
             val encodedHtml = Base64.encodeToString(html.toByteArray(), Base64.NO_PADDING)
             view.loadData(encodedHtml, "text/html; charset=UTF-8", "base64")
         }

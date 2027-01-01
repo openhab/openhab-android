@@ -48,6 +48,20 @@
             android:gravity="center"
             tools:text="Some error occurred" />
 
+        <TextView
+            android:id="@+id/error_details"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="?colorOnSurfaceVariant"
+            android:gravity="center"
+            android:visibility="gone"
+            tools:text="net::ERR_ADDRESS_UNREACHABLE"
+            tools:visibility="visible" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/retry_button"
             android:layout_width="wrap_content"
