@@ -7,6 +7,11 @@
     <bindings>Over 200 specific add-ons provide support for brands, devices, technologies and communication protocols. Examples are Z-Wave, Philips Hue, Amazon Echo, Chromecast and Sonos. Discover all available add-ons and supported devices and/or functions at: https://www.openhab.org/addons/</bindings>
     <automation_apps>The app has an action plugin for Tasker and Locale included.</automation_apps>
 
+    <wear_os>Wear OS</wear_os>
+    <wear_os_app>The app is also available for Wear OS watches: Control your smart home with your sitemap or voice commands.</wear_os_app>
+    <wear_os_tile>Add the tile to your watch to quickly toggle switches and check states of your sitemap.</wear_os_tile>
+    <wear_os_complication>Add the complication to your watch face to always have the state of an item in view.</wear_os_complication>
+
     <oss_community>Open Source Community</oss_community>
     <forum>The openHAB open source initiative strongly supports its vibrant community. The forum with over 13,000 registered users is a place to find guidance, help and inspiration. Join the openHAB community forum over at https://community.openhab.org.</forum>
 
