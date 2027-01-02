@@ -50,6 +50,12 @@ for file in appStoreStringsFiles:
     fullDescription += "<b>" + getString('supported') + "</b>\n\n"
     fullDescription += getString('bindings') + "\n"
     fullDescription += getString('automation_apps') + "\n\n"
+    if "fdroid" not in sys.argv[1]:
+        # The builds on F-Droid don't support Wear OS
+        fullDescription += "<b>" + getString('wear_os') + "</b>\n\n"
+        fullDescription += getString('wear_os_app') + "\n"
+        fullDescription += getString('wear_os_tile') + "\n"
+        fullDescription += getString('wear_os_complication') + "\n\n"
     fullDescription += "<b>" + getString('oss_community') + "</b>\n\n"
     fullDescription += getString('forum') + "\n"
     fullDescription += getString('report_issues') + "\n"
